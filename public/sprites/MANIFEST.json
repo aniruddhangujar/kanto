@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "description": "Drop custom PNG sprite files into public/sprites/<category>/<key>.png to automatically override the built-in pixel sprite atlas at runtime.",
+  "categories": {
+    "characters": [
+      "player_default",
+      "prof_kanto", "prof_johto", "prof_hoenn", "prof_sinnoh", "prof_unova", "prof_kalos", "prof_alola", "prof_galar", "prof_paldea",
+      "villain_kanto", "villain_johto", "villain_hoenn", "villain_sinnoh", "villain_unova", "villain_kalos", "villain_alola", "villain_galar", "villain_paldea",
+      "grunt_kanto", "grunt_johto", "grunt_hoenn", "grunt_sinnoh", "grunt_unova", "grunt_kalos", "grunt_alola", "grunt_galar", "grunt_paldea",
+      "gym_leader_kanto", "gym_leader_johto", "gym_leader_hoenn", "gym_leader_sinnoh", "gym_leader_unova", "gym_leader_kalos", "gym_leader_alola", "gym_leader_galar", "gym_leader_paldea",
+      "champion_kanto", "champion_johto", "champion_hoenn", "champion_sinnoh", "champion_unova", "champion_kalos", "champion_alola", "champion_galar", "champion_paldea",
+      "nurse_joy", "mart_clerk", "youngster", "hiker", "swimmer", "diver", "ace_trainer", "aide", "elder", "stylist", "daycare_couple", "mom", "gym_guide", "league_medic", "pc_terminal", "link_cable"
+    ],
+    "buildings": [
+      "pokecenter", "pokemart", "gym", "boutique", "daycare", "game_corner", "elm_lab", "regional_lab", "player_house", "johto_house", "regional_house", "default"
+    ],
+    "environment": [
+      "tree_oak", "tree_pine", "tree_sakura", "tree_palm", "tree_snow",
+      "bush", "berry_bush", "tall_grass_tuft",
+      "rock", "crystal_cluster", "coral", "kelp", "sunken_chest",
+      "dynamax_den", "dynamax_den_rare",
+      "signpost", "mailbox", "flower_patch", "fence_post"
+    ]
+  }
+}

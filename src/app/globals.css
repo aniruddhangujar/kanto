@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: #0b0f19;
+    color: #f8fafc;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    image-rendering: pixelated;
+  }
+}
+
+.pixel-frame {
+  border: 4px solid #1e293b;
+  box-shadow:
+    inset 0 0 0 2px #94a3b8,
+    0 6px 0 0 #020617;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+}
+
+.pixel-btn {
+  border: 2px solid #0f172a;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 3px 0 #020617;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.pixel-btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.1), 0 1px 0 #020617;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
