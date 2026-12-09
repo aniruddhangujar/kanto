@@ -94,11 +94,11 @@ export function buildKantoDungeonsAndSeviiZones(): Record<string, WorldZone> {
     exits: [
       {
         id: "vf_to_r2_south",
-        label: "South → Route 2 (Viridian)",
+        label: "South → Route 2 (Viridian Side)",
         rect: { x: 490, y: 718, w: 140, h: 42 },
         targetZoneId: "route_2",
-        targetX: 110,
-        targetY: 520,
+        targetX: 115,
+        targetY: 530,
         direction: "south",
       },
       {
@@ -106,8 +106,8 @@ export function buildKantoDungeonsAndSeviiZones(): Record<string, WorldZone> {
         label: "North → Route 2 (Pewter Side)",
         rect: { x: 490, y: 0, w: 140, h: 42 },
         targetZoneId: "route_2",
-        targetX: 560,
-        targetY: 110,
+        targetX: 115,
+        targetY: 150,
         direction: "north",
       },
       {

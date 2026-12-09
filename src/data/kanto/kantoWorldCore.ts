@@ -84,6 +84,10 @@ function buildRouteZone(config: {
   isSea?: boolean;
   hasWater?: boolean;
   ledges?: WorldZone["ledges"];
+  hedges?: WorldZone["hedges"];
+  paths?: WorldZone["paths"];
+  tallGrass?: WorldZone["tallGrass"];
+  defaultSpawn?: WorldZone["defaultSpawn"];
   signs?: WorldZone["signs"];
 }): WorldZone {
   const enc = KANTO_ENCOUNTERS[config.id];
@@ -100,27 +104,31 @@ function buildRouteZone(config: {
     sourceRef: enc?.sourceRef || "https://bulbapedia.bulbagarden.net/wiki/Kanto_Routes",
     width: 1120,
     height: 760,
-    defaultSpawn: { x: 560, y: 380 },
+    defaultSpawn: config.defaultSpawn || { x: 560, y: 380 },
     groundColor: isSea ? SEA_BLUE : KANTO_GRASS,
     pathColor: isSea ? 0x38bdf8 : KANTO_PATH,
     skyColor: isSea ? SEA_SKY : KANTO_SKY,
     roamingCount: isSea ? 6 : 6,
     exits: config.exits,
     buildings: config.buildings || [],
-    tallGrass: isSea
-      ? [{ x: 470, y: 290, w: 180, h: 110 }]
-      : [
-          { x: 150, y: 155, w: 255, h: 175 },
-          { x: 705, y: 165, w: 255, h: 175 },
-          { x: 165, y: 445, w: 235, h: 160 },
-          { x: 705, y: 430, w: 240, h: 165 },
-        ],
+    paths: config.paths,
+    tallGrass:
+      config.tallGrass ||
+      (isSea
+        ? [{ x: 470, y: 290, w: 180, h: 110 }]
+        : [
+            { x: 150, y: 155, w: 255, h: 175 },
+            { x: 705, y: 165, w: 255, h: 175 },
+            { x: 165, y: 445, w: 235, h: 160 },
+            { x: 705, y: 430, w: 240, h: 165 },
+          ]),
     waterPonds: isSea
       ? [{ x: 120, y: 100, w: 880, h: 560 }]
       : config.hasWater
         ? [{ x: 780, y: 560, w: 230, h: 130 }]
         : [],
     ledges: config.ledges || (!isSea ? [{ x: 475, y: 515, w: 170, h: 16 }] : []),
+    hedges: config.hedges,
     bushes: isSea
       ? []
       : [
@@ -701,17 +709,32 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
       {
         id: "viridian_gym_bldg",
         label: "VIRIDIAN GYM",
-        x: 455,
-        y: 120,
+        x: 745,
+        y: 95,
         w: 210,
         h: 130,
         roofColor: 0x92400e,
         wallColor: 0xfef3c7,
         style: "gym",
-        doorRect: { x: 540, y: 225, w: 40, h: 35 },
+        doorRect: { x: 830, y: 200, w: 40, h: 35 },
         targetZoneId: "viridian_gym",
         targetX: 400,
         targetY: 480,
+        requiredBadges: 7,
+        requiredStoryFlags: [
+          "brock_defeated",
+          "misty_defeated",
+          "surge_defeated",
+          "erika_defeated",
+          "koga_defeated",
+          "sabrina_defeated",
+          "blaine_defeated",
+          "silph_scope_obtained",
+          "pokemon_tower_cleared",
+          "silph_co_liberated",
+        ],
+        blockedMessage:
+          "The Viridian Gym's doors are locked! The Gym Leader won't return until you defeat the 7th Gym (Blaine) and complete Kanto's Team Rocket story plots.",
       },
       {
         id: "viridian_pc_bldg",
@@ -732,13 +755,13 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
         id: "viridian_mart_bldg",
         label: "POKÉ MART",
         x: 785,
-        y: 235,
+        y: 345,
         w: 170,
         h: 120,
         roofColor: 0x0284c7,
         wallColor: 0xf8fafc,
         style: "pokemart",
-        doorRect: { x: 850, y: 330, w: 40, h: 35 },
+        doorRect: { x: 850, y: 440, w: 40, h: 35 },
         targetZoneId: "pokemart_interior",
         targetX: 400,
         targetY: 480,
@@ -753,7 +776,7 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
       { id: "viridian_tm42", x: 95, y: 485, label: "Found Potion Pouch (+₽500)", rewardMoney: 500 },
     ],
     signs: [
-      { id: "viridian_sign", x: 505, y: 380, kind: "signpost", text: "VIRIDIAN CITY — The Eternally Green Paradise. Viridian Gym's Leader returns after 7 Badges!" },
+      { id: "viridian_sign", x: 505, y: 380, kind: "signpost", text: "VIRIDIAN CITY — The Eternally Green Paradise. Viridian Gym stays locked until you defeat 7 Gyms (including Blaine) and foil Team Rocket's plots!" },
     ],
     trees: makeStandardTrees(),
     rocks: [],
@@ -771,7 +794,7 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
           type: "story_event",
           title: "Catching Tutorial & Coffee",
           text: "Old Man: \"Aha! I've had my morning coffee and feel great! Remember to weaken wild Pokémon before throwing Poké Balls—take this Great Ball!\"",
-          afterText: "Old Man: \"Head north through Route 2 and Viridian Forest to reach Pewter City!\"",
+          afterText: "Old Man: \"Head north through Route 2 and Viridian Forest to reach Pewter City! Viridian Gym to the northeast stays locked until you beat 7 Gyms and stop Team Rocket.\"",
           givesItem: "great-ball",
         },
       },
@@ -786,8 +809,8 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
     "Leader Giovanni — Earth Badge (Ground)",
     "gym",
     "viridian_city",
-    560,
-    275,
+    850,
+    260,
     [
       {
         id: "viridian_gym_trainer",
@@ -826,8 +849,36 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
   zones.route_2 = buildRouteZone({
     id: "route_2",
     name: "Route 2",
-    subtitle: "Viridian City ↔ Viridian Forest ↔ Pewter City (East: Diglett's Cave & HM05 Flash)",
+    subtitle: "Viridian City → Viridian Forest → Pewter City (East: Diglett's Cave & HM05 Flash)",
     mapCoords: { x: 24, y: 40 },
+    defaultSpawn: { x: 560, y: 540 },
+    paths: [
+      // Route 2 South: Viridian City north to forest border, west to Viridian Forest South Gate, east to Cut Tree & Diglett's Cave
+      { x: 515, y: 345, w: 90, h: 415 },
+      { x: 0, y: 490, w: 560, h: 82 },
+      { x: 515, y: 342, w: 605, h: 76 },
+      // Route 2 North (Pewter Side): Viridian Forest North Gate east to north road leading to Pewter City
+      { x: 0, y: 112, w: 560, h: 78 },
+      { x: 515, y: 0, w: 90, h: 190 },
+      // Route 2 East lane behind Cut Tree (Reyley ↔ Diglett's Cave ↔ Oak's Aide)
+      { x: 890, y: 190, w: 76, h: 375 },
+    ],
+    tallGrass: [
+      { x: 195, y: 35, w: 265, h: 65 },
+      { x: 165, y: 355, w: 280, h: 110 },
+      { x: 165, y: 595, w: 270, h: 110 },
+      { x: 640, y: 525, w: 125, h: 155 },
+    ],
+    ledges: [{ x: 475, y: 615, w: 170, h: 16 }],
+    signs: [
+      {
+        id: "route_2_sign",
+        x: 470,
+        y: 445,
+        kind: "signpost",
+        text: "ROUTE 2 — Dense woods block the direct road north! Enter Viridian Forest to the west to reach Pewter City.",
+      },
+    ],
     exits: [
       {
         id: "r2_to_viridian",
@@ -840,11 +891,20 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
       },
       {
         id: "r2_to_vforest",
-        label: "West Gate → Viridian Forest",
-        rect: { x: 0, y: 310, w: 42, h: 140 },
+        label: "West Gate → Viridian Forest (South)",
+        rect: { x: 0, y: 470, w: 42, h: 120 },
         targetZoneId: "viridian_forest",
         targetX: 560,
         targetY: 675,
+        direction: "west",
+      },
+      {
+        id: "r2_to_vforest_north",
+        label: "West Gate → Viridian Forest (North)",
+        rect: { x: 0, y: 90, w: 42, h: 120 },
+        targetZoneId: "viridian_forest",
+        targetX: 560,
+        targetY: 95,
         direction: "west",
       },
       {
@@ -868,8 +928,15 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
         blockedMessage: "Small trees block the eastern path to Diglett's Cave — requires HM01 Cut!",
       },
     ],
+    hedges: [
+      // Horizontal forest wall separating Route 2 South (Viridian) from Route 2 North (Pewter) — must traverse Viridian Forest!
+      { x: 0, y: 270, w: 810, h: 36 },
+      // Vertical forest wall sealing Route 2 East (Diglett's Cave / HM05 Flash) behind the HM01 Cut tree
+      { x: 792, y: 0, w: 36, h: 368 },
+      { x: 792, y: 392, w: 36, h: 368 },
+    ],
     obstacles: [
-      { id: "r2_cut_1", x: 965, y: 380, kind: "cut_tree", label: "Cut Tree (Route 2 East)", requiredHm: "Cut" },
+      { id: "r2_cut_1", x: 810, y: 380, kind: "cut_tree", label: "Cut Tree (Route 2 East)", requiredHm: "Cut" },
     ],
     npcs: [
       {
@@ -877,8 +944,8 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
         name: "Oak's Aide",
         role: "HM05 Flash Giver",
         spriteKey: "aide",
-        x: 910,
-        y: 520,
+        x: 925,
+        y: 530,
         shirtColor: 0xf8fafc,
         hairColor: 0x1e293b,
         action: {
@@ -896,8 +963,8 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
         name: "Reyley",
         role: "In-Game Trade (Abra → Mr. Mime)",
         spriteKey: "youngster",
-        x: 845,
-        y: 230,
+        x: 920,
+        y: 225,
         shirtColor: 0xec4899,
         hairColor: 0x78350f,
         action: {
@@ -1399,6 +1466,10 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
     ],
     tallGrass: [],
     waterPonds: [{ x: 185, y: 80, w: 180, h: 90 }],
+    hedges: [
+      { x: 987, y: 0, w: 36, h: 360 },
+      { x: 987, y: 400, w: 36, h: 360 },
+    ],
     obstacles: [
       { id: "cerulean_r9_cut", x: 1005, y: 380, kind: "cut_tree", label: "Route 9 Cut Tree", requiredHm: "Cut" },
     ],
@@ -3054,6 +3125,9 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
         targetZoneId: "saffron_gym",
         targetX: 400,
         targetY: 480,
+        requiredStoryFlags: ["silph_co_liberated"],
+        blockedMessage:
+          "Team Rocket is blocking Saffron Gym! Defeat Giovanni inside Silph Co. HQ first.",
       },
       {
         id: "fighting_dojo_bldg",
@@ -4036,6 +4110,9 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
         targetZoneId: "cinnabar_gym",
         targetX: 400,
         targetY: 480,
+        requiredStoryFlags: ["secret_key_found"],
+        blockedMessage:
+          "Cinnabar Gym is locked! Search the burnt Pokémon Mansion nearby to find the Secret Key.",
       },
       {
         id: "pokemon_mansion_bldg",

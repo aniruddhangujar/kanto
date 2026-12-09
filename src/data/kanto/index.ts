@@ -1,4 +1,5 @@
 import { WorldZone } from "@/data/worldMaps";
+import { expandOpenWorldZones } from "@/data/openWorldExpander";
 import { CanonSource } from "@/types/pokemon";
 import { buildKantoCoreZones } from "./kantoWorldCore";
 import { buildKantoDungeonsAndSeviiZones } from "./kantoDungeonsAndSevii";
@@ -25,10 +26,10 @@ let cachedKantoZones: Record<string, WorldZone> | null = null;
 
 export function getCompleteKantoZones(): Record<string, WorldZone> {
   if (!cachedKantoZones) {
-    cachedKantoZones = {
+    cachedKantoZones = expandOpenWorldZones({
       ...buildKantoCoreZones(),
       ...buildKantoDungeonsAndSeviiZones(),
-    };
+    });
   }
   return cachedKantoZones;
 }

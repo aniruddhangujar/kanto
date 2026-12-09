@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from "react";
 import { HMType, KantoStoryFlag, PokemonInstance, RegionInfo, TrainerCustomization } from "@/types/pokemon";
 import { getPokemonSpriteUrl, getShinyOdds, getSpeciesTemplate } from "@/data/pokemonCatalog";
 import {
+  checkBuildingAccess,
   DiveSpot,
   DynamaxDen,
   rollWildEncounter,
@@ -380,6 +381,15 @@ export default function PhaserOverworld({
     exclamation: null as { x: number; y: number; until: number } | null,
     followerEmoteUntil: 0,
     clickTargets: [] as ClickTarget[],
+    ledgeJump: null as {
+      startX: number;
+      startY: number;
+      targetX: number;
+      targetY: number;
+      progress: number;
+      duration: number;
+    } | null,
+    jumpZ: 0,
   });
 
   // Reset simulation when zone or region or spawn changes
@@ -400,6 +410,8 @@ export default function PhaserOverworld({
     sim.bushRustles.clear();
     sim.burstParticles = [];
     sim.exclamation = null;
+    sim.ledgeJump = null;
+    sim.jumpZ = 0;
 
     // Seed ambient particles
     const particleColor =
@@ -595,33 +607,173 @@ export default function PhaserOverworld({
         if (keys.has("arrowup") || keys.has("w")) dy -= 1;
         if (keys.has("arrowdown") || keys.has("s")) dy += 1;
 
-        if (dx !== 0 || dy !== 0) {
-          const len = Math.hypot(dx, dy) || 1;
-          const nextX = Math.max(24, Math.min(z.width - 24, sim.playerX + (dx / len) * speed));
-          const nextY = Math.max(24, Math.min(z.height - 24, sim.playerY + (dy / len) * speed));
+        // Active one-way ledge jump arc (smoothly carries player over the cliff ridge)
+        if (sim.ledgeJump) {
+          const lj = sim.ledgeJump;
+          lj.progress = Math.min(1, lj.progress + dt / lj.duration);
+          const t = lj.progress;
+          sim.playerX = lj.startX + (lj.targetX - lj.startX) * t;
+          sim.playerY = lj.startY + (lj.targetY - lj.startY) * t;
+          sim.jumpZ = Math.sin(t * Math.PI) * 34;
+          sim.playerDir = "down";
+          sim.walkTimer += dt * 10;
+          sim.walkFrame = Math.floor(sim.walkTimer) % 3;
+          moved = true;
 
-          // Check solid HM obstacle collision unless flying overhead
-          let blockedByObstacle = false;
-          if (!canSoarOutdoors && (z.obstacles || []).length > 0) {
-            for (const obs of z.obstacles!) {
+          // Keep following partner hopping smoothly behind
+          sim.trail.push({ x: sim.playerX, y: sim.playerY });
+          if (sim.trail.length > 10) {
+            const target = sim.trail.shift()!;
+            sim.followerX += (target.x - sim.followerX) * 0.45;
+            sim.followerY += (target.y - sim.followerY) * 0.45;
+          }
+
+          if (t >= 1) {
+            sim.playerX = lj.targetX;
+            sim.playerY = lj.targetY;
+            sim.ledgeJump = null;
+            sim.jumpZ = 0;
+            // Landing dust burst
+            for (let k = 0; k < 6; k++) {
+              sim.burstParticles.push({
+                x: sim.playerX + (Math.random() - 0.5) * 20,
+                y: sim.playerY + 4,
+                vx: (Math.random() - 0.5) * 2.2,
+                vy: -0.7 - Math.random() * 1.1,
+                size: 4,
+                color: k % 2 === 0 ? "#e7d8b1" : "#b45309",
+                life: 16,
+              });
+            }
+            callbacksRef.current.onMove(Math.round(sim.playerX), Math.round(sim.playerY));
+          }
+        } else if (dx !== 0 || dy !== 0) {
+          const len = Math.hypot(dx, dy) || 1;
+          let nextX = Math.max(24, Math.min(z.width - 24, sim.playerX + (dx / len) * speed));
+          let nextY = Math.max(24, Math.min(z.height - 24, sim.playerY + (dy / len) * speed));
+
+          // Smooth axis-sliding solid collision for hedges, fences, uncleared HM obstacles, and bushes
+          const isBlockedPoint = (px: number, py: number, fromX: number, fromY: number): boolean => {
+            for (const hg of z.hedges || []) {
+              const pad = 14;
+              if (
+                px >= hg.x - pad &&
+                px <= hg.x + hg.w + pad &&
+                py >= hg.y - pad &&
+                py <= hg.y + hg.h + pad
+              ) {
+                return true;
+              }
+            }
+            for (const f of z.fences || []) {
+              const pad = 10;
+              const fh = f.h || 10;
+              if (
+                px >= f.x - pad &&
+                px <= f.x + f.w + pad &&
+                py >= f.y - pad &&
+                py <= f.y + fh + pad
+              ) {
+                return true;
+              }
+            }
+            for (const obs of z.obstacles || []) {
               if (stateRef.current.clearedObstacles.includes(obs.id)) continue;
-              if (Math.hypot(nextX - obs.x, nextY - obs.y) < 24) {
-                blockedByObstacle = true;
+              const rad = 30;
+              const nextDist = Math.hypot(px - obs.x, py - obs.y);
+              if (nextDist < rad) {
+                const curDist = Math.hypot(fromX - obs.x, fromY - obs.y);
+                if (curDist >= rad - 1 || nextDist < curDist) return true;
+              }
+            }
+            for (const b of z.bushes || []) {
+              if (b.kind !== "bush" && b.kind !== "berry_bush") continue;
+              const rad = 16;
+              const nextDist = Math.hypot(px - b.x, py - b.y);
+              if (nextDist < rad) {
+                const curDist = Math.hypot(fromX - b.x, fromY - b.y);
+                if (curDist >= rad - 1 || nextDist < curDist) return true;
+              }
+            }
+            return false;
+          };
+
+          if (!canSoarOutdoors) {
+            if (isBlockedPoint(nextX, sim.playerY, sim.playerX, sim.playerY)) {
+              nextX = sim.playerX;
+            }
+            if (isBlockedPoint(nextX, nextY, nextX, sim.playerY)) {
+              nextY = sim.playerY;
+            }
+          }
+
+          // Check classic Pokémon one-way ledges: solid from south/sides, jumpable southward from north!
+          let startedLedgeJump = false;
+          if (!canSoarOutdoors && (z.ledges || []).length > 0) {
+            const padX = 10;
+            const padTop = 8;
+            const padBot = 14;
+            for (const lg of z.ledges!) {
+              const withinX = nextX >= lg.x - padX && nextX <= lg.x + lg.w + padX;
+              const withinY = nextY >= lg.y - padTop && nextY <= lg.y + lg.h + padBot;
+              if (!withinX || !withinY) continue;
+
+              const wasNorth = sim.playerY <= lg.y + 2;
+              const wasSouth = sim.playerY >= lg.y + lg.h + 4;
+              const wasOverX =
+                sim.playerX >= lg.x - padX + 2 && sim.playerX <= lg.x + lg.w + padX - 2;
+
+              if (wasNorth && wasOverX && dy > 0) {
+                // Jump off the ledge southward!
+                const landX = Math.max(28, Math.min(z.width - 28, nextX));
+                const landY = Math.min(z.height - 28, lg.y + lg.h + 28);
+                sim.ledgeJump = {
+                  startX: sim.playerX,
+                  startY: sim.playerY,
+                  targetX: landX,
+                  targetY: landY,
+                  progress: 0,
+                  duration: 0.34,
+                };
+                sim.playerDir = "down";
+                startedLedgeJump = true;
+                for (let k = 0; k < 3; k++) {
+                  sim.burstParticles.push({
+                    x: sim.playerX + (Math.random() - 0.5) * 14,
+                    y: sim.playerY,
+                    vx: (Math.random() - 0.5) * 1.4,
+                    vy: -0.8 - Math.random() * 0.8,
+                    size: 3,
+                    color: "#e7d8b1",
+                    life: 12,
+                  });
+                }
                 break;
+              } else if (wasSouth && wasOverX) {
+                // Solidly block walking up/north through the ledge (allow sliding east/west)
+                nextY = Math.max(sim.playerY, lg.y + lg.h + padBot);
+              } else if (wasNorth && wasOverX) {
+                // Moving sideways along the top lip without pressing down
+                nextY = Math.min(sim.playerY, lg.y - padTop);
+              } else {
+                // Approaching from the left or right side of the ledge wall
+                nextX = sim.playerX;
               }
             }
           }
 
-          if (!blockedByObstacle) {
+          if (!startedLedgeJump) {
             sim.playerX = nextX;
             sim.playerY = nextY;
           }
           moved = true;
 
-          if (Math.abs(dx) > Math.abs(dy)) {
-            sim.playerDir = dx < 0 ? "left" : "right";
-          } else {
-            sim.playerDir = dy < 0 ? "up" : "down";
+          if (!startedLedgeJump) {
+            if (Math.abs(dx) > Math.abs(dy)) {
+              sim.playerDir = dx < 0 ? "left" : "right";
+            } else {
+              sim.playerDir = dy < 0 ? "up" : "down";
+            }
           }
           sim.walkTimer += dt * (keys.has("shift") ? 11 : 7.5);
           sim.walkFrame = Math.floor(sim.walkTimer) % 3;
@@ -674,6 +826,18 @@ export default function PhaserOverworld({
                 sim.playerY >= d.y &&
                 sim.playerY <= d.y + d.h
               ) {
+                const access = checkBuildingAccess(
+                  b,
+                  stateRef.current.badgesCount,
+                  stateRef.current.storyFlags
+                );
+                if (!access.allowed) {
+                  sim.playerY = Math.max(sim.playerY, d.y + d.h + 10);
+                  sim.portalCooldown = now + 1100;
+                  callbacksRef.current.onEnterBuilding(b);
+                  justPressed.clear();
+                  return;
+                }
                 sim.portalCooldown = now + 800;
                 callbacksRef.current.onEnterBuilding(b);
                 justPressed.clear();
@@ -997,7 +1161,7 @@ export default function PhaserOverworld({
         }
       }
 
-      // Helper to project & draw a flat ground rectangle in perspective
+      // Helper to project & draw a flat ground rectangle in perspective (frustum-clipped for large open-world maps)
       function drawGroundQuad(
         wx: number,
         wy: number,
@@ -1006,11 +1170,17 @@ export default function PhaserOverworld({
         fill: string,
         stroke?: string
       ) {
-        const tl = project(wx, wy, 0);
-        const trP = project(wx + w, wy, 0);
-        const br = project(wx + w, wy + h, 0);
-        const bl = project(wx, wy + h, 0);
-        if (Math.max(bl.sy, br.sy) < -40 || Math.min(tl.sy, trP.sy) > viewH + 40) return;
+        const minX = Math.max(wx, sim.camX - 1550);
+        const maxX = Math.min(wx + w, sim.camX + 1550);
+        const minY = Math.max(wy, sim.camY - 1080);
+        const maxY = Math.min(wy + h, sim.camY + 520);
+        if (maxX <= minX || maxY <= minY) return;
+
+        const tl = project(minX, minY, 0);
+        const trP = project(maxX, minY, 0);
+        const br = project(maxX, maxY, 0);
+        const bl = project(minX, maxY, 0);
+        if (Math.max(bl.sy, br.sy) < -60 || Math.min(tl.sy, trP.sy) > viewH + 60) return;
 
         ctx!.beginPath();
         ctx!.moveTo(tl.sx, tl.sy);
@@ -1032,10 +1202,10 @@ export default function PhaserOverworld({
 
       // Subtle checkerboard pixel grid for spatial depth cues
       const tileStep = 64;
-      const startX = Math.max(0, Math.floor((sim.camX - 580) / tileStep) * tileStep);
-      const endX = Math.min(z.width, Math.ceil((sim.camX + 580) / tileStep) * tileStep);
-      const startY = Math.max(0, Math.floor((sim.camY - 480) / tileStep) * tileStep);
-      const endY = Math.min(z.height, Math.ceil((sim.camY + 460) / tileStep) * tileStep);
+      const startX = Math.max(0, Math.floor((sim.camX - 920) / tileStep) * tileStep);
+      const endX = Math.min(z.width, Math.ceil((sim.camX + 920) / tileStep) * tileStep);
+      const startY = Math.max(0, Math.floor((sim.camY - 820) / tileStep) * tileStep);
+      const endY = Math.min(z.height, Math.ceil((sim.camY + 480) / tileStep) * tileStep);
 
       for (let gx = startX; gx < endX; gx += tileStep) {
         for (let gy = startY; gy < endY; gy += tileStep) {
@@ -1158,12 +1328,28 @@ export default function PhaserOverworld({
         }
       }
       for (const lg of z.ledges || []) {
-        drawGroundQuad(lg.x, lg.y, lg.w, lg.h, "rgba(120,53,15,0.9)", "#451a03");
+        // Raised classic Pokémon one-way ledge: south drop shadow + terraced cliff face + grassy top lip
+        drawGroundQuad(lg.x + 3, lg.y + lg.h + 2, lg.w - 3, 10, "rgba(2, 6, 23, 0.36)");
+        drawGroundQuad(lg.x, lg.y + 3, lg.w, lg.h, "#78350f", "#451a03");
+        drawGroundQuad(lg.x + 2, lg.y + 4, lg.w - 4, Math.max(4, Math.round(lg.h * 0.42)), "#b45309");
+        drawGroundQuad(lg.x, lg.y - 4, lg.w, 8, "#15803d", "#14532d");
+        drawGroundQuad(lg.x + 2, lg.y - 3, lg.w - 4, 3, "#22c55e");
+        // Terraced cliff notches indicating jump-off edge
+        for (let nx = lg.x + 26; nx < lg.x + lg.w - 20; nx += 48) {
+          drawGroundQuad(nx, lg.y + 7, 10, Math.max(4, lg.h - 6), "#451a03");
+        }
       }
 
       // Fences
       for (const f of z.fences || []) {
-        drawGroundQuad(f.x, f.y, f.w, 8, "#92400e", "#451a03");
+        drawGroundQuad(f.x, f.y, f.w, Math.max(8, f.h || 8), "#92400e", "#451a03");
+      }
+
+      // Impassable Dense Bush/Forest Hedgerow Ground Base
+      for (const hg of z.hedges || []) {
+        drawGroundQuad(hg.x - 4, hg.y + 4, hg.w + 8, hg.h, "rgba(0,0,0,0.28)");
+        drawGroundQuad(hg.x, hg.y, hg.w, hg.h, "#14532d", "#052e16");
+        drawGroundQuad(hg.x + 4, hg.y + 4, Math.max(4, hg.w - 8), Math.max(4, hg.h - 8), "#166534");
       }
 
       // Zone Exits
@@ -1198,10 +1384,12 @@ export default function PhaserOverworld({
         }
       ) {
         const p = project(wx, wy, 0);
-        if (p.dy > 520 || p.dy < -900) return;
+        if (p.dy > 520 || p.dy < -1020) return;
+        if (p.sx < -220 || p.sx > viewW + 220) return;
 
         const dist = Math.hypot(sim.playerX - wx, sim.playerY - wy);
-        const popTarget = dist < popRadius ? 1.0 : 0.14;
+        const effectivePopRadius = z.type === "interior" ? popRadius : Math.max(popRadius, 680);
+        const popTarget = dist < effectivePopRadius ? 1.0 : 0.14;
         const popVal = stepSpring(id, popTarget, dt);
 
         billboards.push({
@@ -1275,6 +1463,11 @@ export default function PhaserOverworld({
           wallColor: b.wallColor,
           label: b.label,
         });
+        const locked = !checkBuildingAccess(
+          b,
+          stateRef.current.badgesCount,
+          stateRef.current.storyFlags
+        ).allowed;
         const dist = Math.hypot(sim.playerX - (b.x + b.w / 2), sim.playerY - (b.y + b.h));
         pushCardBillboard(
           `bld_${z.id}_${b.id}`,
@@ -1285,16 +1478,51 @@ export default function PhaserOverworld({
           560,
           bSpr,
           {
-            label: b.label,
-            labelColor: "#ffffff",
-            highlightPrompt: dist < 115 ? "Walk into Door / Click to Enter" : undefined,
+            label: locked ? `${b.label} [LOCKED]` : b.label,
+            labelColor: locked ? "#fca5a5" : "#ffffff",
+            highlightPrompt:
+              dist < 125
+                ? locked
+                  ? "Locked — Walk to Door / Click for Requirements"
+                  : "Walk into Door / Click to Enter"
+                : undefined,
             onClick: () => callbacksRef.current.onEnterBuilding(b),
             extraDraw: (sx, sy, sc, pop) => {
-              // Glowing doorway threshold on the front of the building
               const dw = b.doorRect.w * sc;
               const dh = 10 * sc;
-              ctx!.fillStyle = "rgba(254,240,138,0.45)";
-              ctx!.fillRect(Math.round(sx - dw / 2), Math.round(sy - dh * pop * 0.3), Math.round(dw), Math.round(dh));
+              if (locked) {
+                // Sealed crimson threshold + crisp padlock badge on locked Gym doors
+                ctx!.fillStyle = "rgba(220,38,38,0.5)";
+                ctx!.fillRect(
+                  Math.round(sx - dw / 2),
+                  Math.round(sy - dh * pop * 0.3),
+                  Math.round(dw),
+                  Math.round(dh)
+                );
+                const lockW = Math.max(12, Math.round(14 * sc));
+                const lockH = Math.max(10, Math.round(11 * sc));
+                const lx = Math.round(sx - lockW / 2);
+                const ly = Math.round(sy - 24 * sc * pop);
+                ctx!.strokeStyle = "#fde68a";
+                ctx!.lineWidth = Math.max(1.5, 2 * sc);
+                ctx!.beginPath();
+                ctx!.arc(sx, ly, lockW * 0.32, Math.PI, 0);
+                ctx!.stroke();
+                ctx!.fillStyle = "#b91c1c";
+                ctx!.fillRect(lx, ly, lockW, lockH);
+                ctx!.strokeStyle = "#fef08a";
+                ctx!.lineWidth = 1.2;
+                ctx!.strokeRect(lx + 0.5, ly + 0.5, lockW - 1, lockH - 1);
+              } else {
+                // Glowing doorway threshold on open buildings
+                ctx!.fillStyle = "rgba(254,240,138,0.45)";
+                ctx!.fillRect(
+                  Math.round(sx - dw / 2),
+                  Math.round(sy - dh * pop * 0.3),
+                  Math.round(dw),
+                  Math.round(dh)
+                );
+              }
             },
           }
         );
@@ -1327,6 +1555,46 @@ export default function PhaserOverworld({
         const rustleX = elapsed < 450 ? Math.sin(elapsed * 0.05) * 4.5 * (1 - elapsed / 450) : 0;
         const spr = getPixelSprite("environment", b.kind);
         pushCardBillboard(`b_${z.id}_${i}`, b.x, b.y, 40, 36, 450, spr, { wobbleX: rustleX });
+      }
+
+      // 3b. Solid Forest Hedgerow Canopies (dense impassable bush walls flanking Cut-tree gates)
+      if ((z.hedges || []).length > 0) {
+        const hedgeBushSpr = getPixelSprite("environment", "bush");
+        const hedgeTreeSpr = getPixelSprite("environment", treeKey);
+        for (let hi = 0; hi < z.hedges!.length; hi++) {
+          const hg = z.hedges![hi];
+          const isVertical = hg.h >= hg.w;
+          const step = 36;
+          if (isVertical) {
+            const cx = hg.x + hg.w / 2;
+            for (let wy = hg.y + 16, idx = 0; wy <= hg.y + hg.h - 10; wy += step, idx++) {
+              const useTree = idx % 3 === 1;
+              pushCardBillboard(
+                `hg_${z.id}_${hi}_${idx}`,
+                cx,
+                wy,
+                useTree ? 56 : 48,
+                useTree ? 64 : 42,
+                560,
+                useTree ? hedgeTreeSpr : hedgeBushSpr
+              );
+            }
+          } else {
+            const cy = hg.y + hg.h / 2;
+            for (let wx = hg.x + 16, idx = 0; wx <= hg.x + hg.w - 10; wx += step, idx++) {
+              const useTree = idx % 3 === 1;
+              pushCardBillboard(
+                `hg_${z.id}_${hi}_${idx}`,
+                wx,
+                cy,
+                useTree ? 56 : 48,
+                useTree ? 64 : 42,
+                560,
+                useTree ? hedgeTreeSpr : hedgeBushSpr
+              );
+            }
+          }
+        }
       }
 
       // 4. Rocks & Crystals
@@ -1752,8 +2020,9 @@ export default function PhaserOverworld({
         trainer: tr,
       });
       const flyElevation = isSoaring ? 38 + Math.sin(now * 0.008) * 6 : 0;
+      const totalElevation = flyElevation + (isSoaring ? 0 : sim.jumpZ);
       const pGroundProj = project(sim.playerX, sim.playerY, 0);
-      const pProj = project(sim.playerX, sim.playerY, flyElevation);
+      const pProj = project(sim.playerX, sim.playerY, totalElevation);
       const flyMountImg =
         isSoaring && stateRef.current.flyMountDexId
           ? getPokeApiImage(stateRef.current.flyMountDexId, false)
@@ -1764,19 +2033,20 @@ export default function PhaserOverworld({
           : null;
 
       billboards.push({
-        sortY: sim.playerY + (isSoaring ? 80 : 0),
+        sortY: sim.playerY + (isSoaring ? 80 : sim.jumpZ > 0 ? 24 : 0),
         draw: (c) => {
           const w = 42 * pProj.scale;
           const h = 52.5 * pProj.scale;
 
-          // Ground shadow
-          c.fillStyle = isSoaring ? "rgba(0,0,0,0.28)" : "rgba(0,0,0,0.4)";
+          // Ground shadow (subtly shrinks during ledge jump height)
+          const jumpShadowScale = sim.jumpZ > 0 ? Math.max(0.65, 1 - sim.jumpZ * 0.01) : 1;
+          c.fillStyle = isSoaring || sim.jumpZ > 0 ? "rgba(0,0,0,0.28)" : "rgba(0,0,0,0.4)";
           c.beginPath();
           c.ellipse(
             pGroundProj.sx,
             pGroundProj.sy,
-            (isSoaring ? 22 : 14) * pGroundProj.scale,
-            (isSoaring ? 7 : 5) * pGroundProj.scale,
+            (isSoaring ? 22 : 14 * jumpShadowScale) * pGroundProj.scale,
+            (isSoaring ? 7 : 5 * jumpShadowScale) * pGroundProj.scale,
             0,
             0,
             Math.PI * 2
@@ -1925,6 +2195,133 @@ export default function PhaserOverworld({
         ctx!.textAlign = "center";
         ctx!.fillStyle = "#facc15";
         ctx!.fillText("!", ep.sx, ep.sy - 7);
+      }
+
+      // Live Open-World Mini-Map Radar (Bottom-Right Corner for Outdoor / Forest / Cave / Sea Zones)
+      if (z.type !== "interior" && viewW >= 540 && viewH >= 380) {
+        const mapW = 160;
+        const mapH = 112;
+        const padX = 14;
+        const padY = 46;
+        const mx0 = viewW - mapW - padX;
+        const my0 = viewH - mapH - padY;
+        const innerX = mx0 + 6;
+        const innerY = my0 + 18;
+        const innerW = mapW - 12;
+        const innerH = mapH - 24;
+        const sxMap = innerW / Math.max(1, z.width);
+        const syMap = innerH / Math.max(1, z.height);
+
+        // Pixel-frame backing matching game UI
+        ctx!.fillStyle = "rgba(15, 23, 42, 0.88)";
+        ctx!.fillRect(mx0, my0, mapW, mapH);
+        ctx!.strokeStyle = "#475569";
+        ctx!.lineWidth = 2;
+        ctx!.strokeRect(mx0 + 1, my0 + 1, mapW - 2, mapH - 2);
+
+        // Header label
+        ctx!.font = "bold 9px monospace";
+        ctx!.textAlign = "left";
+        ctx!.fillStyle = "#fde68a";
+        ctx!.fillText("RADAR", mx0 + 7, my0 + 12);
+        ctx!.textAlign = "right";
+        ctx!.fillStyle = "#94a3b8";
+        ctx!.fillText(`${Math.round(z.width / 100)}x${Math.round(z.height / 100)}`, mx0 + mapW - 7, my0 + 12);
+
+        // Ground fill
+        ctx!.fillStyle = hexStr(z.groundColor, 0.72);
+        ctx!.fillRect(innerX, innerY, innerW, innerH);
+
+        // Paths
+        ctx!.fillStyle = hexStr(z.pathColor, 0.82);
+        if (z.paths) {
+          for (const p of z.paths) {
+            ctx!.fillRect(innerX + p.x * sxMap, innerY + p.y * syMap, Math.max(2, p.w * sxMap), Math.max(2, p.h * syMap));
+          }
+        } else {
+          ctx!.fillRect(innerX + (z.width / 2 - 64) * sxMap, innerY, Math.max(3, 128 * sxMap), innerH);
+        }
+
+        // Water ponds
+        ctx!.fillStyle = "rgba(14, 165, 233, 0.85)";
+        for (const w of z.waterPonds) {
+          ctx!.fillRect(innerX + w.x * sxMap, innerY + w.y * syMap, Math.max(2, w.w * sxMap), Math.max(2, w.h * syMap));
+        }
+
+        // Wild habitats
+        ctx!.fillStyle = z.type === "cave" ? "rgba(129, 140, 248, 0.7)" : "rgba(34, 197, 94, 0.65)";
+        for (const g of z.tallGrass) {
+          ctx!.fillRect(innerX + g.x * sxMap, innerY + g.y * syMap, Math.max(2, g.w * sxMap), Math.max(2, g.h * syMap));
+        }
+
+        // Impassable Hedgerows (dark emerald walls) & uncleared Cut trees (lime markers)
+        if ((z.hedges || []).length > 0) {
+          ctx!.fillStyle = "#052e16";
+          for (const hg of z.hedges!) {
+            ctx!.fillRect(
+              innerX + hg.x * sxMap,
+              innerY + hg.y * syMap,
+              Math.max(3, hg.w * sxMap),
+              Math.max(3, hg.h * syMap)
+            );
+          }
+        }
+        for (const obs of z.obstacles || []) {
+          if (stateRef.current.clearedObstacles.includes(obs.id)) continue;
+          ctx!.fillStyle = obs.kind === "cut_tree" ? "#4ade80" : "#a8a29e";
+          ctx!.fillRect(innerX + obs.x * sxMap - 2, innerY + obs.y * syMap - 2, 4, 4);
+        }
+
+        // Buildings
+        ctx!.fillStyle = "#f8fafc";
+        for (const b of z.buildings) {
+          ctx!.fillRect(innerX + b.x * sxMap, innerY + b.y * syMap, Math.max(3, b.w * sxMap), Math.max(3, b.h * syMap));
+        }
+
+        // Uncollected Treasures (gold dots)
+        ctx!.fillStyle = "#f59e0b";
+        for (const trItem of z.treasures || []) {
+          if (stateRef.current.collectedTreasures.includes(trItem.id)) continue;
+          ctx!.fillRect(innerX + trItem.x * sxMap - 1.5, innerY + trItem.y * syMap - 1.5, 3, 3);
+        }
+
+        // NPCs (cyan dots)
+        ctx!.fillStyle = "#38bdf8";
+        for (const npc of z.npcs) {
+          ctx!.fillRect(innerX + npc.x * sxMap - 1.5, innerY + npc.y * syMap - 1.5, 3, 3);
+        }
+
+        // Static Encounters / Raid Dens (rose dots)
+        ctx!.fillStyle = "#f43f5e";
+        for (const se of z.staticEncounters || []) {
+          if (stateRef.current.defeatedStatics.includes(se.id)) continue;
+          ctx!.fillRect(innerX + se.x * sxMap - 2, innerY + se.y * syMap - 2, 4, 4);
+        }
+        for (const den of z.dynamaxDens || []) {
+          ctx!.fillRect(innerX + den.x * sxMap - 2, innerY + den.y * syMap - 2, 4, 4);
+        }
+
+        // Exits (bright yellow markers)
+        ctx!.fillStyle = "#facc15";
+        for (const ex of z.exits) {
+          ctx!.fillRect(
+            innerX + ex.rect.x * sxMap,
+            innerY + ex.rect.y * syMap,
+            Math.max(4, ex.rect.w * sxMap),
+            Math.max(3, ex.rect.h * syMap)
+          );
+        }
+
+        // Pulsing Player Position Marker
+        const pxMap = innerX + sim.playerX * sxMap;
+        const pyMap = innerY + sim.playerY * syMap;
+        const pulseR = 3.5 + Math.sin(now * 0.008) * 1.2;
+        ctx!.fillStyle = "rgba(74, 222, 128, 0.45)";
+        ctx!.beginPath();
+        ctx!.arc(pxMap, pyMap, pulseR + 2, 0, Math.PI * 2);
+        ctx!.fill();
+        ctx!.fillStyle = "#ffffff";
+        ctx!.fillRect(Math.round(pxMap - 2), Math.round(pyMap - 2), 4, 4);
       }
     }
 

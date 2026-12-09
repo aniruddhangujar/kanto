@@ -9,6 +9,7 @@ import {
   createPokemonInstance,
 } from "@/data/pokemonCatalog";
 import {
+  checkBuildingAccess,
   DiveSpot,
   DynamaxDen,
   getRegionZones,
@@ -472,6 +473,12 @@ export default function HomePage() {
 
   const handleEnterBuilding = useCallback(
     (building: WorldBuilding) => {
+      const access = checkBuildingAccess(building, badges.length, storyFlags);
+      if (!access.allowed) {
+        chiptune.playBlip();
+        setDialogue(access.reason);
+        return;
+      }
       const next = zones[building.targetZoneId];
       if (!next) return;
       setReturnPortal({
@@ -486,7 +493,7 @@ export default function HomePage() {
       markZoneDiscovered(next.id);
       triggerTitleCard(next.name, next.subtitle);
     },
-    [currentZone.id, zones, triggerTitleCard, markZoneDiscovered]
+    [badges.length, storyFlags, currentZone.id, zones, triggerTitleCard, markZoneDiscovered]
   );
 
   const handleHeal = useCallback(() => {

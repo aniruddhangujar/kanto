@@ -8,6 +8,9 @@ import {
   RegionInfo,
 } from "@/types/pokemon";
 import { getCompleteKantoZones } from "./kanto";
+import { expandOpenWorldZones } from "./openWorldExpander";
+
+const regionZonesCache = new Map<RegionId, Record<string, WorldZone>>();
 
 export type ZoneType =
   | "town"
@@ -90,6 +93,71 @@ export interface WorldBuilding {
   targetZoneId: string;
   targetX: number;
   targetY: number;
+  requiredBadges?: number;
+  requiredStoryFlags?: KantoStoryFlag[];
+  blockedMessage?: string;
+}
+
+export const STORY_FLAG_REQUIREMENT_LABELS: Partial<Record<KantoStoryFlag, string>> = {
+  brock_defeated: "Defeat Brock (Pewter Gym)",
+  misty_defeated: "Defeat Misty (Cerulean Gym)",
+  surge_defeated: "Defeat Lt. Surge (Vermilion Gym)",
+  erika_defeated: "Defeat Erika (Celadon Gym)",
+  koga_defeated: "Defeat Koga (Fuchsia Gym)",
+  sabrina_defeated: "Defeat Sabrina (Saffron Gym)",
+  blaine_defeated: "Defeat Blaine (7th Gym — Cinnabar Island)",
+  silph_scope_obtained: "Clear Team Rocket Hideout (Celadon Game Corner)",
+  pokemon_tower_cleared: "Rescue Mr. Fuji at Pokémon Tower (Lavender Town)",
+  silph_co_liberated: "Liberate Silph Co. from Team Rocket (Saffron City)",
+  secret_key_found: "Find the Secret Key in Pokémon Mansion (Cinnabar Island)",
+};
+
+export interface BuildingAccessResult {
+  allowed: boolean;
+  missingBadges: number;
+  missingFlags: KantoStoryFlag[];
+  reason: string;
+}
+
+export function checkBuildingAccess(
+  building: WorldBuilding,
+  badgesCount: number,
+  storyFlags: KantoStoryFlag[]
+): BuildingAccessResult {
+  const missingBadges =
+    building.requiredBadges && badgesCount < building.requiredBadges
+      ? building.requiredBadges - badgesCount
+      : 0;
+  const missingFlags = (building.requiredStoryFlags || []).filter(
+    (flag) => !storyFlags.includes(flag)
+  );
+
+  if (missingBadges === 0 && missingFlags.length === 0) {
+    return { allowed: true, missingBadges: 0, missingFlags: [], reason: "" };
+  }
+
+  const parts: string[] = [];
+  if (missingBadges > 0 && building.requiredBadges) {
+    parts.push(`Earn ${building.requiredBadges} Gym Badges (${badgesCount}/${building.requiredBadges})`);
+  }
+  // Summarize missing non-gym story plots and the 7th gym specifically so the message stays readable
+  const plotFlags = missingFlags.filter(
+    (f) =>
+      f === "blaine_defeated" ||
+      f === "silph_scope_obtained" ||
+      f === "pokemon_tower_cleared" ||
+      f === "silph_co_liberated" ||
+      f === "secret_key_found"
+  );
+  const displayFlags = plotFlags.length > 0 ? plotFlags : missingFlags;
+  for (const flag of displayFlags) {
+    parts.push(STORY_FLAG_REQUIREMENT_LABELS[flag] || flag.replace(/_/g, " "));
+  }
+
+  const prefix =
+    building.blockedMessage || `The doors to ${building.label} are locked!`;
+  const reason = `${prefix} Still needed: ${parts.join(" • ")}.`;
+  return { allowed: false, missingBadges, missingFlags, reason };
 }
 
 export interface WorldSign {
@@ -260,6 +328,7 @@ export interface WorldZone {
   waterPonds: RectArea[];
   paths?: RectArea[];
   fences?: RectArea[];
+  hedges?: RectArea[];
   windTurbines?: { x: number; y: number }[];
   signs?: WorldSign[];
   flowers?: { x: number; y: number; color: number }[];
@@ -460,6 +529,8 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
   if (region.id === "kanto") {
     return getCompleteKantoZones();
   }
+  const cached = regionZonesCache.get(region.id);
+  if (cached) return cached;
   const prof = REGION_PROFESSORS[region.id];
   const villain = REGION_VILLAINS[region.id];
   const raidBosses = REGION_RAID_BOSSES[region.id];
@@ -2090,7 +2161,7 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
       ],
     };
 
-    return {
+    const johtoResult: Record<string, WorldZone> = {
       starter_town: newBarkTown,
       route_1: route1,
       forest_village: forestVillage,
@@ -2108,9 +2179,12 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
       lab_interior: johtoLabInterior,
       player_house_interior: johtoPlayerHouseInterior,
     };
+    const expandedJohto = expandOpenWorldZones(johtoResult);
+    regionZonesCache.set(region.id, expandedJohto);
+    return expandedJohto;
   }
 
-  return {
+  const baseZones: Record<string, WorldZone> = {
     starter_town: starterTown,
     route_1: route1,
     forest_village: forestVillage,
@@ -2128,6 +2202,9 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
     lab_interior: labInterior,
     player_house_interior: playerHouseInterior,
   };
+  const expanded = expandOpenWorldZones(baseZones);
+  regionZonesCache.set(region.id, expanded);
+  return expanded;
 }
 
 export function rollEncounterFromTable(table: WildEncounterEntry[]): { dexId: number; level: number } {

@@ -13,6 +13,8 @@ import {
 import { KANTO_ENCOUNTERS } from "./kantoEncounters";
 import { KANTO_RESEARCH_MANIFEST, PRESERVED_MECHANICS_INVENTORY } from "./researchManifest";
 import { migrateSaveData } from "../saveMigration";
+import { checkBuildingAccess } from "../worldMaps";
+import type { KantoStoryFlag } from "@/types/pokemon";
 
 describe("Complete Kanto Region — Geography, Graph & Content Integrity", () => {
   const zones = getCompleteKantoZones();
@@ -252,5 +254,120 @@ describe("Complete Kanto Region — Geography, Graph & Content Integrity", () =>
 
     expect(KANTO_RESEARCH_MANIFEST.length).toBeGreaterThanOrEqual(8);
     expect(PRESERVED_MECHANICS_INVENTORY.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it("expands forests, caverns, shrines, routes, and underwater zones into rich open-world maps with in-bounds portal targets", () => {
+    const forest = zones.viridian_forest;
+    const shrine = zones.manga_viridian_shrine;
+    const mtMoon = zones.mt_moon_1f;
+    const route1 = zones.route_1;
+
+    expect(forest.width).toBeGreaterThanOrEqual(2400);
+    expect(forest.height).toBeGreaterThanOrEqual(1700);
+    expect(shrine.width).toBeGreaterThanOrEqual(2400);
+    expect(shrine.height).toBeGreaterThanOrEqual(1700);
+    expect(mtMoon.width).toBeGreaterThanOrEqual(2400);
+    expect(mtMoon.height).toBeGreaterThanOrEqual(1700);
+    expect(route1.width).toBeGreaterThanOrEqual(2200);
+
+    expect(shrine.trees.length).toBeGreaterThanOrEqual(30);
+    expect(shrine.tallGrass.length).toBeGreaterThanOrEqual(5);
+    expect(mtMoon.rocks.length).toBeGreaterThanOrEqual(30);
+    expect(shrine.treasures?.length ?? 0).toBeGreaterThanOrEqual(3);
+
+    // Every cross-zone exit, building door, and dive spot target must land strictly inside its destination zone
+    for (const zone of Object.values(zones)) {
+      for (const ex of zone.exits) {
+        const dst = zones[ex.targetZoneId];
+        expect(ex.targetX).toBeGreaterThanOrEqual(0);
+        expect(ex.targetX).toBeLessThanOrEqual(dst.width);
+        expect(ex.targetY).toBeGreaterThanOrEqual(0);
+        expect(ex.targetY).toBeLessThanOrEqual(dst.height);
+      }
+      for (const b of zone.buildings) {
+        const dst = zones[b.targetZoneId];
+        expect(b.targetX).toBeGreaterThanOrEqual(0);
+        expect(b.targetX).toBeLessThanOrEqual(dst.width);
+        expect(b.targetY).toBeGreaterThanOrEqual(0);
+        expect(b.targetY).toBeLessThanOrEqual(dst.height);
+      }
+    }
+  });
+
+  it("locks Viridian City Gym until the 7th Gym (Blaine) and Kanto story plots are completed", () => {
+    const viridianGymBldg = zones.viridian_city.buildings.find((b) => b.id === "viridian_gym_bldg");
+    expect(viridianGymBldg).toBeDefined();
+
+    // Locked at game start
+    const startCheck = checkBuildingAccess(viridianGymBldg!, 0, []);
+    expect(startCheck.allowed).toBe(false);
+    expect(startCheck.missingBadges).toBe(7);
+
+    // Still locked with 7 badges + gym flags if Team Rocket story plots are incomplete
+    const onlyGymsFlags: KantoStoryFlag[] = [
+      "brock_defeated",
+      "misty_defeated",
+      "surge_defeated",
+      "erika_defeated",
+      "koga_defeated",
+      "sabrina_defeated",
+      "blaine_defeated",
+    ];
+    expect(checkBuildingAccess(viridianGymBldg!, 7, onlyGymsFlags).allowed).toBe(false);
+
+    // Still locked with story plots done if 7th Gym (Blaine) / 7th badge is missing
+    const missingBlaineFlags: KantoStoryFlag[] = [
+      "brock_defeated",
+      "misty_defeated",
+      "surge_defeated",
+      "erika_defeated",
+      "koga_defeated",
+      "sabrina_defeated",
+      "silph_scope_obtained",
+      "pokemon_tower_cleared",
+      "silph_co_liberated",
+    ];
+    expect(checkBuildingAccess(viridianGymBldg!, 6, missingBlaineFlags).allowed).toBe(false);
+
+    // Unlocked once all 7 prior gyms (including Blaine) and all Kanto story plots are complete
+    const fullFlags: KantoStoryFlag[] = [...missingBlaineFlags, "blaine_defeated"];
+    expect(checkBuildingAccess(viridianGymBldg!, 7, fullFlags).allowed).toBe(true);
+  });
+
+  it("seals Route 2's eastern Diglett's Cave lane behind HM01 Cut and separates Route 2 South from Pewter City via Viridian Forest", () => {
+    const r2 = zones.route_2;
+    const hedges = r2.hedges || [];
+    const cutObs = (r2.obstacles || []).find((o) => o.id === "r2_cut_1");
+    expect(hedges.length).toBe(3);
+    expect(cutObs).toBeDefined();
+
+    // Horizontal forest wall must span from left edge (x=0) into the vertical eastern hedgerow, splitting Viridian side from Pewter side
+    const horizHedge = hedges.find((h) => h.w > h.h);
+    const vertHedges = hedges.filter((h) => h.h > h.w).sort((a, b) => a.y - b.y);
+    expect(horizHedge).toBeDefined();
+    expect(vertHedges.length).toBe(2);
+
+    const [topHedge, botHedge] = vertHedges;
+    expect(horizHedge!.x).toBe(0);
+    expect(horizHedge!.x + horizHedge!.w).toBeGreaterThanOrEqual(topHedge.x);
+
+    const pewterExit = r2.exits.find((e) => e.id === "r2_to_pewter")!;
+    const viridianExit = r2.exits.find((e) => e.id === "r2_to_viridian")!;
+    const vfSouthExit = r2.exits.find((e) => e.id === "r2_to_vforest")!;
+    const vfNorthExit = r2.exits.find((e) => e.id === "r2_to_vforest_north")!;
+    expect(pewterExit.rect.y).toBeLessThan(horizHedge!.y);
+    expect(vfNorthExit.rect.y).toBeLessThan(horizHedge!.y);
+    expect(viridianExit.rect.y).toBeGreaterThan(horizHedge!.y + horizHedge!.h);
+    expect(vfSouthExit.rect.y).toBeGreaterThan(horizHedge!.y + horizHedge!.h);
+
+    expect(topHedge.y).toBe(0);
+    expect(botHedge.y + botHedge.h).toBeGreaterThanOrEqual(r2.height - 2);
+
+    // Cut obstacle (radius 30) must overlap both the top and bottom hedges (with player pad 14) so zero squeeze-through exists
+    const gapTop = topHedge.y + topHedge.h;
+    const gapBot = botHedge.y;
+    expect(gapBot - gapTop).toBeGreaterThan(28); // passable once cut
+    expect(cutObs!.y - 30).toBeLessThanOrEqual(gapTop + 14);
+    expect(cutObs!.y + 30).toBeGreaterThanOrEqual(gapBot - 14);
   });
 });
