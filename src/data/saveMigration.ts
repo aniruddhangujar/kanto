@@ -1,4 +1,5 @@
 import { DEFAULT_BAG, BagInventory } from "@/data/items";
+import { normalizeTrainerCustomization } from "@/data/trainerPresets";
 import {
   HMType,
   KantoStoryFlag,
@@ -142,7 +143,9 @@ export function migrateSaveData(raw: Record<string, unknown>): GameSaveV2 {
       ? (raw.clearedObstacles as string[])
       : [],
     unlockedHms: Array.from(unlockedHmsSet),
-    trainer: raw.trainer as TrainerCustomization | undefined,
+    trainer: raw.trainer
+      ? normalizeTrainerCustomization(raw.trainer as Partial<TrainerCustomization>)
+      : undefined,
     qol: raw.qol as QoLSettings | undefined,
   };
 }

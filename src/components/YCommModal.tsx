@@ -22,6 +22,7 @@ export interface ChatMessage {
 
 interface YCommModalProps {
   onlinePlayers: OnlinePlayer[];
+  selfId?: string;
   selfName: string;
   leadPokemon: PokemonInstance | null;
   chatMessages: ChatMessage[];
@@ -33,6 +34,7 @@ interface YCommModalProps {
 
 export function YCommModal({
   onlinePlayers,
+  selfId,
   selfName,
   leadPokemon,
   chatMessages,
@@ -81,7 +83,7 @@ export function YCommModal({
                 </div>
               ) : (
                 onlinePlayers.map((p) => {
-                  const isSelf = p.name === selfName;
+                  const isSelf = selfId ? p.id === selfId : p.name === selfName;
                   return (
                     <div
                       key={p.id}

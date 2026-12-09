@@ -473,10 +473,14 @@ export default function PhaserOverworld({
     const justPressed = new Set<string>();
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (stateRef.current.paused) {
+        justPressed.clear();
+        return;
+      }
       const activeTag = document.activeElement?.tagName;
       if (activeTag && ["INPUT", "TEXTAREA", "SELECT"].includes(activeTag)) return;
       const lower = e.key.toLowerCase();
-      if (!keys.has(lower)) justPressed.add(lower);
+      if (!e.repeat && !keys.has(lower)) justPressed.add(lower);
       keys.add(lower);
     };
 
@@ -570,7 +574,10 @@ export default function PhaserOverworld({
 
       // Movement & Interactions
       let moved = false;
-      if (!isPaused) {
+      if (isPaused) {
+        keys.clear();
+        justPressed.clear();
+      } else {
         const sprint = keys.has("shift") ? 1.48 : 1.0;
         const canSoarOutdoors =
           stateRef.current.isFlying &&
@@ -1759,8 +1766,8 @@ export default function PhaserOverworld({
       billboards.push({
         sortY: sim.playerY + (isSoaring ? 80 : 0),
         draw: (c) => {
-          const w = 40 * pProj.scale;
-          const h = 52 * pProj.scale;
+          const w = 42 * pProj.scale;
+          const h = 52.5 * pProj.scale;
 
           // Ground shadow
           c.fillStyle = isSoaring ? "rgba(0,0,0,0.28)" : "rgba(0,0,0,0.4)";

@@ -253,7 +253,603 @@ function drawTerminalSprite(ctx: CanvasRenderingContext2D, isLinkCable: boolean)
   px(ctx, 15, 22, 2, 1, "#f43f5e");
 }
 
+function drawPlayerProtagonistCanvas(
+  tr: TrainerCustomization,
+  dir: SpriteDirection,
+  frame: number,
+  mode: TraversalMode
+): HTMLCanvasElement {
+  const [canvas, ctx] = makeCanvas(32, 40);
+
+  const skin = tr.skin || "#f8d5b0";
+  const skinDark = adjustHex(skin, -26);
+  const skinLight = adjustHex(skin, 14);
+  const hair = tr.hairColor || "#18181b";
+  const hairLight = adjustHex(hair, 32);
+  const hairDark = adjustHex(hair, -28);
+  const outfit = tr.outfit || "#dc2626";
+  const outfitLight = adjustHex(outfit, 26);
+  const outfitDark = adjustHex(outfit, -34);
+  const accent = tr.accentColor || "#f8fafc";
+  const accentDark = adjustHex(accent, -26);
+  const pants = tr.pantsColor || "#1e3a8a";
+  const pantsDark = adjustHex(pants, -26);
+  const shoes = tr.shoes || "#dc2626";
+  const shoesDark = adjustHex(shoes, -30);
+  const hatColor =
+    tr.hatColor ||
+    (tr.hat === "crown"
+      ? "#facc15"
+      : tr.hat === "straw_hat" || tr.hat === "sunhat"
+      ? "#fde047"
+      : tr.hat === "leaf_hat" || tr.hat === "beanie" || tr.hat === "visor"
+      ? "#f8fafc"
+      : "#dc2626");
+  const hatLight = adjustHex(hatColor, 26);
+  const hatDark = adjustHex(hatColor, -34);
+  const eyeColor = tr.eyeColor || "#1e293b";
+  const style = tr.outfitStyle || "kanto_vest";
+  const hairStyle = tr.hairStyle || "spiky";
+  const hat = tr.hat || "red_cap";
+  const bag = tr.bag || "backpack";
+  const accessory = tr.accessory || "none";
+
+  const outline = "#111827";
+  const stepLeft = frame === 1 ? -1 : frame === 2 ? 1 : 0;
+  const stepRight = -stepLeft;
+  const bob = frame === 0 ? 0 : -1;
+
+  // 1. Optional Surf Mount underneath
+  if (mode === "surf") {
+    px(ctx, 5, 29, 22, 8, "#0369a1");
+    px(ctx, 7, 27, 18, 4, "#38bdf8");
+    px(ctx, 3, 31, 5, 4, "#0ea5e9");
+    px(ctx, 24, 31, 5, 4, "#0ea5e9");
+    px(ctx, 9, 28, 14, 2, "#e0f2fe");
+  }
+
+  // 2. Flowing Cape behind body
+  if (accessory === "cape") {
+    px(ctx, 7, 18 + bob, 18, 14, outline);
+    px(ctx, 8, 19 + bob, 16, 12, adjustHex(accent, -18));
+    px(ctx, 9, 20 + bob, 14, 10, accent);
+    px(ctx, 10, 29 + bob, 12, 2, adjustHex(accent, -36));
+  }
+
+  // 3. Back Hair Layer (Long / Ponytail / Twin-Tails / Braid) behind torso when facing down/side
+  if (dir !== "up") {
+    if (hairStyle === "long") {
+      px(ctx, 7, 11 + bob, 18, 13, outline);
+      px(ctx, 8, 12 + bob, 16, 11, hairDark);
+      px(ctx, 9, 13 + bob, 14, 9, hair);
+    } else if (hairStyle === "twin_tails") {
+      px(ctx, 4, 11 + bob, 5, 11, outline);
+      px(ctx, 5, 12 + bob, 3, 9, hair);
+      px(ctx, 5, 13 + bob, 2, 3, hairLight);
+      px(ctx, 23, 11 + bob, 5, 11, outline);
+      px(ctx, 24, 12 + bob, 3, 9, hair);
+      px(ctx, 25, 13 + bob, 2, 3, hairLight);
+    } else if (hairStyle === "ponytail") {
+      if (dir === "left") {
+        px(ctx, 21, 9 + bob, 6, 10, outline);
+        px(ctx, 22, 10 + bob, 4, 8, hair);
+        px(ctx, 23, 11 + bob, 2, 4, hairLight);
+      } else if (dir === "right") {
+        px(ctx, 5, 9 + bob, 6, 10, outline);
+        px(ctx, 6, 10 + bob, 4, 8, hair);
+        px(ctx, 7, 11 + bob, 2, 4, hairLight);
+      } else {
+        px(ctx, 20, 12 + bob, 5, 8, outline);
+        px(ctx, 21, 13 + bob, 3, 6, hair);
+      }
+    } else if (hairStyle === "side_swept") {
+      if (dir === "down") {
+        px(ctx, 21, 9 + bob, 5, 7, outline);
+        px(ctx, 22, 10 + bob, 3, 5, hair);
+        px(ctx, 22, 10 + bob, 2, 2, hairLight);
+      }
+    } else if (hairStyle === "braid") {
+      px(ctx, 19, 13 + bob, 4, 11, outline);
+      px(ctx, 20, 14 + bob, 2, 9, hair);
+      px(ctx, 20, 16 + bob, 2, 1, hairLight);
+      px(ctx, 20, 19 + bob, 2, 1, hairLight);
+    }
+  }
+
+  // 4. Backpack visible behind shoulders when facing down/side
+  if (bag === "backpack" && dir !== "up") {
+    if (dir === "left") {
+      px(ctx, 20, 18 + bob, 5, 9, outline);
+      px(ctx, 21, 19 + bob, 3, 7, "#334155");
+      px(ctx, 21, 20 + bob, 3, 2, accent);
+    } else if (dir === "right") {
+      px(ctx, 7, 18 + bob, 5, 9, outline);
+      px(ctx, 8, 19 + bob, 3, 7, "#334155");
+      px(ctx, 8, 20 + bob, 3, 2, accent);
+    } else {
+      // Shoulder strap peek
+      px(ctx, 8, 18 + bob, 2, 8, "#334155");
+      px(ctx, 22, 18 + bob, 2, 8, "#334155");
+    }
+  }
+
+  // 5. Legs & Shoes (when not surfing)
+  if (mode !== "surf") {
+    const legY = 27;
+    if (style === "tunic_skirt") {
+      // Pleated Skirt
+      px(ctx, 8, 25 + bob, 16, 5, outline);
+      px(ctx, 9, 26 + bob, 14, 3, pants);
+      px(ctx, 12, 26 + bob, 1, 3, pantsDark);
+      px(ctx, 19, 26 + bob, 1, 3, pantsDark);
+      // Legs below skirt
+      px(ctx, 10, 30 + stepLeft, 4, 4, outline);
+      px(ctx, 11, 30 + stepLeft, 2, 3, skin);
+      px(ctx, 18, 30 + stepRight, 4, 4, outline);
+      px(ctx, 19, 30 + stepRight, 2, 3, skin);
+      // Sneakers/Boots
+      px(ctx, 9, 33 + stepLeft, 6, 5, outline);
+      px(ctx, 10, 34 + stepLeft, 4, 3, shoes);
+      px(ctx, 10, 36 + stepLeft, 4, 1, "#f8fafc");
+      px(ctx, 17, 33 + stepRight, 6, 5, outline);
+      px(ctx, 18, 34 + stepRight, 4, 3, shoes);
+      px(ctx, 18, 36 + stepRight, 4, 1, "#f8fafc");
+    } else if (style === "kimono") {
+      // Full robe bottom
+      px(ctx, 8, 25 + bob, 16, 9, outline);
+      px(ctx, 9, 26 + bob, 14, 7, outfit);
+      px(ctx, 15, 26 + bob, 2, 7, outfitDark);
+      px(ctx, 10, 33 + stepLeft, 5, 4, outline);
+      px(ctx, 11, 34 + stepLeft, 3, 2, shoes);
+      px(ctx, 17, 33 + stepRight, 5, 4, outline);
+      px(ctx, 18, 34 + stepRight, 3, 2, shoes);
+    } else {
+      // Standard Trainer Trousers / Shorts
+      px(ctx, 9, legY + stepLeft, 6, 6, outline);
+      px(ctx, 10, legY + stepLeft, 4, 5, pants);
+      px(ctx, 10, legY + stepLeft, 1, 5, pantsDark);
+
+      px(ctx, 17, legY + stepRight, 6, 6, outline);
+      px(ctx, 18, legY + stepRight, 4, 5, pants);
+      px(ctx, 21, legY + stepRight, 1, 5, pantsDark);
+
+      // Detailed Sneakers with white sole
+      px(ctx, 9, 33 + stepLeft, 6, 5, outline);
+      px(ctx, 10, 34 + stepLeft, 4, 2, shoes);
+      px(ctx, 10, 36 + stepLeft, 4, 1, "#f8fafc");
+      px(ctx, 11, 34 + stepLeft, 2, 1, shoesDark);
+
+      px(ctx, 17, 33 + stepRight, 6, 5, outline);
+      px(ctx, 18, 34 + stepRight, 4, 2, shoes);
+      px(ctx, 18, 36 + stepRight, 4, 1, "#f8fafc");
+      px(ctx, 19, 34 + stepRight, 2, 1, shoesDark);
+    }
+  }
+
+  // 6. Torso & Outfit Styling
+  const bodyY = 17 + bob;
+  px(ctx, 8, bodyY, 16, 11, outline);
+  px(ctx, 9, bodyY + 1, 14, 9, outfit);
+  px(ctx, 9, bodyY + 1, 2, 9, outfitDark);
+  px(ctx, 21, bodyY + 1, 2, 9, outfitDark);
+  px(ctx, 11, bodyY + 1, 10, 2, outfitLight);
+
+  if (style === "kanto_vest") {
+    // Classic Red/Kanto open vest with white collar & inner tee
+    px(ctx, 13, bodyY + 1, 6, 9, accent);
+    px(ctx, 14, bodyY + 1, 4, 2, accentDark);
+    // White collar trim
+    px(ctx, 11, bodyY + 1, 2, 2, accent);
+    px(ctx, 19, bodyY + 1, 2, 2, accent);
+    // Belt buckle
+    px(ctx, 9, bodyY + 9, 14, 1, "#1e293b");
+    px(ctx, 15, bodyY + 9, 2, 1, "#facc15");
+  } else if (style === "indigo_jacket") {
+    // Iconic Ash-style jacket with crisp collar, white trim & gold buttons
+    px(ctx, 13, bodyY + 1, 6, 8, "#1e293b");
+    px(ctx, 11, bodyY + 1, 2, 3, accent);
+    px(ctx, 19, bodyY + 1, 2, 3, accent);
+    px(ctx, 12, bodyY + 5, 1, 1, "#facc15");
+    px(ctx, 19, bodyY + 5, 1, 1, "#facc15");
+    px(ctx, 9, bodyY + 8, 14, 2, accent);
+  } else if (style === "hoodie") {
+    // Zip hoodie with hood collar, zipper & kangaroo pocket
+    px(ctx, 15, bodyY + 1, 2, 9, accent);
+    px(ctx, 11, bodyY + 1, 10, 2, outfitDark);
+    px(ctx, 11, bodyY + 6, 10, 3, outfitDark);
+  } else if (style === "tunic_skirt") {
+    // Stylish top with waist sash
+    px(ctx, 12, bodyY + 1, 8, 2, accent);
+    px(ctx, 9, bodyY + 8, 14, 2, accent);
+  } else if (style === "academy_blazer") {
+    // Paldea / Contest Blazer with crisp shirt & tie
+    px(ctx, 13, bodyY + 1, 6, 8, "#f8fafc");
+    px(ctx, 15, bodyY + 2, 2, 6, accent);
+    px(ctx, 10, bodyY + 3, 2, 2, "#facc15"); // Crest badge
+  } else if (style === "lab_coat" || style === "ranger_coat") {
+    const coatCol = style === "lab_coat" ? "#f8fafc" : outfit;
+    const innerCol = style === "lab_coat" ? outfit : accent;
+    px(ctx, 9, bodyY + 1, 14, 10, coatCol);
+    px(ctx, 13, bodyY + 1, 6, 7, innerCol);
+    px(ctx, 12, bodyY + 1, 1, 9, adjustHex(coatCol, -25));
+    px(ctx, 19, bodyY + 1, 1, 9, adjustHex(coatCol, -25));
+  } else if (style === "kimono") {
+    // Crossed lapel + Obi sash
+    px(ctx, 12, bodyY + 1, 3, 4, accent);
+    px(ctx, 16, bodyY + 2, 3, 3, accent);
+    px(ctx, 9, bodyY + 6, 14, 3, accent);
+    px(ctx, 14, bodyY + 6, 4, 3, "#facc15");
+  } else if (style === "ace_trench") {
+    // High-collar Ace Trainer / Blue coat
+    px(ctx, 10, bodyY, 12, 2, outfitLight);
+    px(ctx, 14, bodyY + 2, 4, 8, accent);
+    px(ctx, 10, bodyY + 7, 12, 1, "#facc15");
+  } else if (style === "athletic_jersey") {
+    // Sporty stripe & collar
+    px(ctx, 9, bodyY + 4, 14, 2, accent);
+    px(ctx, 14, bodyY + 1, 4, 2, accentDark);
+  }
+
+  // Accessories on torso
+  if (accessory === "suspenders" && dir !== "up") {
+    px(ctx, 11, bodyY + 1, 2, 9, accent);
+    px(ctx, 19, bodyY + 1, 2, 9, accent);
+  }
+  if (accessory === "pendant" && dir !== "up") {
+    px(ctx, 15, bodyY + 2, 2, 3, "#38bdf8");
+    px(ctx, 15, bodyY + 3, 2, 1, "#bae6fd");
+  }
+  if (accessory === "scarf") {
+    px(ctx, 9, bodyY, 14, 3, accent);
+    px(ctx, 10, bodyY + 2, 12, 1, accentDark);
+    if (dir === "down") {
+      px(ctx, 18, bodyY + 2, 3, 5, accent);
+    }
+  }
+
+  // Bags (Front/Cross-body straps, Waist Pack, Ball Belt, Back Pack on Up)
+  if (bag === "satchel") {
+    if (dir === "down") {
+      px(ctx, 10, bodyY + 1, 2, 2, "#92400e");
+      px(ctx, 12, bodyY + 3, 2, 2, "#92400e");
+      px(ctx, 14, bodyY + 5, 2, 2, "#92400e");
+      px(ctx, 16, bodyY + 7, 2, 2, "#92400e");
+      px(ctx, 18, bodyY + 8, 4, 4, "#b45309");
+      px(ctx, 19, bodyY + 9, 2, 1, "#facc15");
+    } else if (dir === "up") {
+      px(ctx, 19, bodyY + 6, 5, 5, "#b45309");
+    }
+  } else if (bag === "waist_pack") {
+    px(ctx, 11, bodyY + 8, 10, 3, "#facc15");
+    px(ctx, 14, bodyY + 9, 4, 1, "#1e293b");
+  } else if (bag === "pokeball_belt") {
+    px(ctx, 9, bodyY + 8, 14, 2, "#1e293b");
+    px(ctx, 11, bodyY + 8, 2, 2, "#ef4444");
+    px(ctx, 15, bodyY + 8, 2, 2, "#ef4444");
+    px(ctx, 19, bodyY + 8, 2, 2, "#ef4444");
+  } else if (bag === "duffel" && dir === "up") {
+    px(ctx, 8, bodyY + 2, 16, 7, outline);
+    px(ctx, 9, bodyY + 3, 14, 5, "#b45309");
+    px(ctx, 14, bodyY + 3, 4, 5, "#facc15");
+  } else if (bag === "backpack" && dir === "up") {
+    px(ctx, 9, bodyY + 1, 14, 10, outline);
+    px(ctx, 10, bodyY + 2, 12, 8, "#334155");
+    px(ctx, 11, bodyY + 3, 10, 3, accent);
+    px(ctx, 14, bodyY + 6, 4, 2, "#facc15");
+  }
+
+  // 7. Arms & Hands (with optional Gloves / Mega Ring)
+  const sleeveColor =
+    style === "lab_coat"
+      ? "#f8fafc"
+      : style === "kanto_vest"
+      ? accent
+      : outfit;
+  const sleeveDark = adjustHex(sleeveColor, -22);
+  const handColor = accessory === "gloves" ? "#15803d" : skin;
+
+  // Left arm
+  px(ctx, 5, bodyY + 1 + stepLeft, 4, 8, outline);
+  px(ctx, 6, bodyY + 2 + stepLeft, 2, 4, sleeveColor);
+  px(ctx, 6, bodyY + 5 + stepLeft, 2, 1, sleeveDark);
+  px(ctx, 6, bodyY + 6 + stepLeft, 2, 2, handColor);
+  if (accessory === "mega_ring") {
+    px(ctx, 6, bodyY + 5 + stepLeft, 2, 1, "#38bdf8");
+  }
+
+  // Right arm
+  px(ctx, 23, bodyY + 1 + stepRight, 4, 8, outline);
+  px(ctx, 24, bodyY + 2 + stepRight, 2, 4, sleeveColor);
+  px(ctx, 24, bodyY + 5 + stepRight, 2, 1, sleeveDark);
+  px(ctx, 24, bodyY + 6 + stepRight, 2, 2, handColor);
+
+  // 8. Head Silhouette (Crisp rounded FRLG pixel proportions)
+  const headY = 4 + bob;
+  px(ctx, 9, headY, 14, 1, outline);
+  px(ctx, 8, headY + 1, 16, 11, outline);
+  px(ctx, 9, headY + 12, 14, 2, outline);
+
+  // Skin fill + soft chin/brow shading
+  px(ctx, 9, headY + 2, 14, 10, skin);
+  px(ctx, 10, headY + 12, 12, 1, skinDark);
+  px(ctx, 10, headY + 2, 12, 2, skinLight);
+
+  // Ears on front/back views
+  if (dir === "down" || dir === "up") {
+    px(ctx, 7, headY + 7, 2, 3, outline);
+    px(ctx, 8, headY + 8, 1, 2, skinDark);
+    px(ctx, 23, headY + 7, 2, 3, outline);
+    px(ctx, 23, headY + 8, 1, 2, skinDark);
+  }
+
+  // 9. Face & Eyes + Hair Front/Side/Back
+  if (dir === "up") {
+    // Full back of hair
+    px(ctx, 9, headY + 1, 14, 11, hair);
+    px(ctx, 10, headY + 2, 12, 2, hairLight);
+    px(ctx, 10, headY + 10, 12, 2, hairDark);
+    if (hairStyle === "long") {
+      px(ctx, 8, headY + 10, 16, 10, outline);
+      px(ctx, 9, headY + 11, 14, 8, hair);
+      px(ctx, 11, headY + 12, 10, 2, hairLight);
+    } else if (hairStyle === "ponytail") {
+      px(ctx, 13, headY + 9, 6, 10, outline);
+      px(ctx, 14, headY + 10, 4, 8, hair);
+      px(ctx, 14, headY + 10, 4, 1, accent);
+    } else if (hairStyle === "twin_tails") {
+      px(ctx, 5, headY + 8, 4, 11, outline);
+      px(ctx, 6, headY + 9, 2, 9, hair);
+      px(ctx, 23, headY + 8, 4, 11, outline);
+      px(ctx, 24, headY + 9, 2, 9, hair);
+    } else if (hairStyle === "braid") {
+      px(ctx, 14, headY + 10, 4, 11, outline);
+      px(ctx, 15, headY + 11, 2, 9, hair);
+      px(ctx, 15, headY + 13, 2, 1, hairLight);
+      px(ctx, 15, headY + 16, 2, 1, hairLight);
+    }
+  } else if (dir === "left") {
+    // Hair top + back
+    px(ctx, 9, headY + 1, 14, 4, hair);
+    px(ctx, 16, headY + 4, 7, 8, hair);
+    px(ctx, 10, headY + 2, 8, 1, hairLight);
+    if (hairStyle === "spiky") {
+      px(ctx, 21, headY + 3, 4, 3, hair);
+      px(ctx, 22, headY + 6, 3, 2, hair);
+    }
+    // Side Eye with catchlight
+    px(ctx, 10, headY + 7, 3, 3, "#ffffff");
+    px(ctx, 10, headY + 7, 2, 3, eyeColor);
+    px(ctx, 10, headY + 7, 1, 1, "#ffffff");
+    if (tr.cheekMarks) {
+      px(ctx, 12, headY + 10, 2, 1, "#78350f");
+    }
+    if (accessory === "glasses" || accessory === "shades") {
+      px(ctx, 9, headY + 7, 5, 3, accessory === "shades" ? "#0f172a" : "#38bdf8");
+      px(ctx, 14, headY + 8, 3, 1, "#0f172a");
+    }
+  } else if (dir === "right") {
+    // Hair top + back
+    px(ctx, 9, headY + 1, 14, 4, hair);
+    px(ctx, 9, headY + 4, 7, 8, hair);
+    px(ctx, 14, headY + 2, 8, 1, hairLight);
+    if (hairStyle === "spiky") {
+      px(ctx, 7, headY + 3, 4, 3, hair);
+      px(ctx, 7, headY + 6, 3, 2, hair);
+    }
+    // Side Eye with catchlight
+    px(ctx, 19, headY + 7, 3, 3, "#ffffff");
+    px(ctx, 20, headY + 7, 2, 3, eyeColor);
+    px(ctx, 21, headY + 7, 1, 1, "#ffffff");
+    if (tr.cheekMarks) {
+      px(ctx, 18, headY + 10, 2, 1, "#78350f");
+    }
+    if (accessory === "glasses" || accessory === "shades") {
+      px(ctx, 18, headY + 7, 5, 3, accessory === "shades" ? "#0f172a" : "#38bdf8");
+      px(ctx, 15, headY + 8, 3, 1, "#0f172a");
+    }
+  } else {
+    // Front Face — Anime/GBA Eyes with white sclera & specular sparkle
+    px(ctx, 11, headY + 7, 3, 3, "#ffffff");
+    px(ctx, 12, headY + 7, 2, 3, eyeColor);
+    px(ctx, 12, headY + 7, 1, 1, "#ffffff");
+
+    px(ctx, 18, headY + 7, 3, 3, "#ffffff");
+    px(ctx, 18, headY + 7, 2, 3, eyeColor);
+    px(ctx, 19, headY + 7, 1, 1, "#ffffff");
+
+    // Subtle mouth & rosy blush / Ash Z-cheeks
+    px(ctx, 15, headY + 11, 2, 1, adjustHex(skin, -45));
+    if (tr.cheekMarks) {
+      px(ctx, 10, headY + 10, 2, 1, "#78350f");
+      px(ctx, 20, headY + 10, 2, 1, "#78350f");
+    } else {
+      px(ctx, 10, headY + 10, 1, 1, "#f472b6");
+      px(ctx, 21, headY + 10, 1, 1, "#f472b6");
+    }
+
+    // Front Hair Bangs & Sideburns by style
+    px(ctx, 9, headY + 1, 14, 4, hair);
+    px(ctx, 11, headY + 2, 10, 1, hairLight);
+    if (hairStyle === "spiky") {
+      px(ctx, 7, headY + 3, 3, 4, hair);
+      px(ctx, 22, headY + 3, 3, 4, hair);
+      px(ctx, 10, headY + 5, 2, 2, hair);
+      px(ctx, 15, headY + 4, 2, 3, hair);
+      px(ctx, 20, headY + 5, 2, 2, hair);
+    } else if (hairStyle === "bob") {
+      px(ctx, 8, headY + 4, 2, 8, hair);
+      px(ctx, 22, headY + 4, 2, 8, hair);
+      px(ctx, 11, headY + 5, 10, 1, hair);
+    } else if (hairStyle === "parted") {
+      px(ctx, 9, headY + 5, 5, 2, hair);
+      px(ctx, 18, headY + 5, 5, 2, hair);
+      px(ctx, 9, headY + 7, 2, 3, hair);
+      px(ctx, 21, headY + 7, 2, 3, hair);
+    } else if (hairStyle === "side_swept") {
+      px(ctx, 9, headY + 4, 10, 2, hair);
+      px(ctx, 9, headY + 6, 3, 4, hair);
+      px(ctx, 21, headY + 5, 2, 5, hair);
+    } else if (hairStyle === "long" || hairStyle === "ponytail" || hairStyle === "twin_tails" || hairStyle === "braid") {
+      px(ctx, 9, headY + 4, 2, 6, hair);
+      px(ctx, 21, headY + 4, 2, 6, hair);
+      px(ctx, 12, headY + 4, 3, 2, hair);
+      px(ctx, 17, headY + 4, 3, 2, hair);
+    } else {
+      // cap_tuck
+      px(ctx, 9, headY + 4, 2, 4, hair);
+      px(ctx, 21, headY + 4, 2, 4, hair);
+    }
+
+    // Glasses / Cool Shades
+    if (accessory === "glasses") {
+      px(ctx, 10, headY + 7, 5, 3, "#38bdf8");
+      px(ctx, 11, headY + 8, 3, 1, "#e0f2fe");
+      px(ctx, 17, headY + 7, 5, 3, "#38bdf8");
+      px(ctx, 18, headY + 8, 3, 1, "#e0f2fe");
+      px(ctx, 15, headY + 8, 2, 1, "#0f172a");
+    } else if (accessory === "shades") {
+      px(ctx, 10, headY + 7, 5, 3, "#0f172a");
+      px(ctx, 11, headY + 7, 2, 1, "#64748b");
+      px(ctx, 17, headY + 7, 5, 3, "#0f172a");
+      px(ctx, 18, headY + 7, 2, 1, "#64748b");
+      px(ctx, 15, headY + 8, 2, 1, "#0f172a");
+    }
+  }
+
+  // 10. Signature Hats & Headgear
+  if (hat === "red_cap" || hat === "ash_cap") {
+    px(ctx, 8, headY - 2, 16, 6, outline);
+    px(ctx, 9, headY - 1, 14, 4, hatColor);
+    px(ctx, 10, headY - 1, 12, 1, hatLight);
+    if (dir === "down") {
+      // White front panel (Red / Ash signature)
+      px(ctx, 11, headY, 10, 3, "#f8fafc");
+      if (hat === "ash_cap") {
+        // Iconic Green Indigo League emblem
+        px(ctx, 14, headY + 1, 4, 1, "#16a34a");
+        px(ctx, 15, headY, 2, 2, "#16a34a");
+      } else {
+        // Red's half-circle cap badge
+        px(ctx, 13, headY + 2, 6, 1, hatColor);
+      }
+      // Forward visor brim
+      px(ctx, 8, headY + 3, 16, 2, hatDark);
+      px(ctx, 10, headY + 3, 12, 1, hatColor);
+    } else if (dir === "left") {
+      px(ctx, 5, headY + 2, 11, 2, outline);
+      px(ctx, 6, headY + 3, 9, 1, hatDark);
+      px(ctx, 9, headY, 4, 2, "#f8fafc");
+    } else if (dir === "right") {
+      px(ctx, 16, headY + 2, 11, 2, outline);
+      px(ctx, 17, headY + 3, 9, 1, hatDark);
+      px(ctx, 19, headY, 4, 2, "#f8fafc");
+    }
+  } else if (hat === "leaf_hat") {
+    // Leaf's iconic white bucket hat with red Poké Ball band
+    px(ctx, 7, headY - 2, 18, 5, outline);
+    px(ctx, 8, headY - 1, 16, 4, hatColor);
+    px(ctx, 5, headY + 2, 22, 3, outline);
+    px(ctx, 6, headY + 3, 20, 1, hatColor);
+    px(ctx, 8, headY + 1, 16, 2, "#ef4444");
+    if (dir === "down") {
+      px(ctx, 14, headY + 1, 4, 2, "#f8fafc");
+    }
+  } else if (hat === "straw_hat" || hat === "sunhat") {
+    // Wide-brim straw / sunhat (Yellow / Florian)
+    px(ctx, 8, headY - 3, 16, 5, outline);
+    px(ctx, 9, headY - 2, 14, 4, hatColor);
+    px(ctx, 10, headY - 2, 12, 1, hatLight);
+    px(ctx, 4, headY + 1, 24, 3, outline);
+    px(ctx, 5, headY + 2, 22, 1, hatColor);
+    // Ribbon band
+    px(ctx, 9, headY + 1, 14, 1, hat === "straw_hat" ? "#dc2626" : accent);
+    if (hat === "straw_hat") {
+      px(ctx, 21, headY - 2, 3, 3, "#f8fafc"); // Feather detail
+    }
+  } else if (hat === "beanie") {
+    // Brendan / Dawn / Ruby beanie with emblem
+    px(ctx, 8, headY - 2, 16, 6, outline);
+    px(ctx, 9, headY - 1, 14, 4, hatColor);
+    px(ctx, 10, headY - 1, 12, 1, hatLight);
+    px(ctx, 8, headY + 2, 16, 2, accent);
+    if (dir === "down") {
+      px(ctx, 14, headY, 4, 2, accent);
+    }
+  } else if (hat === "bandana") {
+    // May's iconic bandana with side knots
+    px(ctx, 8, headY - 1, 16, 5, outline);
+    px(ctx, 9, headY, 14, 3, hatColor);
+    px(ctx, 13, headY + 1, 6, 1, "#f8fafc");
+    px(ctx, 5, headY + 1, 3, 3, hatColor);
+    px(ctx, 24, headY + 1, 3, 3, hatColor);
+  } else if (hat === "beret") {
+    // Serena's tilted Kalos beret
+    px(ctx, 6, headY - 3, 18, 6, outline);
+    px(ctx, 7, headY - 2, 16, 4, hatColor);
+    px(ctx, 9, headY - 2, 11, 1, hatLight);
+    px(ctx, 14, headY - 4, 2, 2, hatDark);
+  } else if (hat === "visor") {
+    // Sports visor (Crystal / Ace)
+    px(ctx, 8, headY + 1, 16, 3, outline);
+    px(ctx, 9, headY + 2, 14, 1, hatColor);
+    if (dir === "down") {
+      px(ctx, 8, headY + 3, 16, 2, accent);
+    }
+  } else if (hat === "goggles_cap") {
+    // Gold's cap + perched aviator goggles
+    px(ctx, 8, headY - 2, 16, 6, outline);
+    px(ctx, 9, headY - 1, 14, 4, hatColor);
+    px(ctx, 10, headY + 1, 5, 3, "#0f172a");
+    px(ctx, 11, headY + 2, 3, 1, "#38bdf8");
+    px(ctx, 17, headY + 1, 5, 3, "#0f172a");
+    px(ctx, 18, headY + 2, 3, 1, "#38bdf8");
+    px(ctx, 15, headY + 2, 2, 1, "#facc15");
+  } else if (hat === "ribbon") {
+    // Cute twin-loop hair ribbon (Liko / Contest)
+    px(ctx, 10, headY - 2, 5, 3, outline);
+    px(ctx, 11, headY - 1, 3, 2, hatColor);
+    px(ctx, 17, headY - 2, 5, 3, outline);
+    px(ctx, 18, headY - 1, 3, 2, hatColor);
+    px(ctx, 15, headY - 1, 2, 2, "#f8fafc");
+  } else if (hat === "headphones") {
+    px(ctx, 8, headY - 2, 16, 2, "#334155");
+    px(ctx, 6, headY + 5, 3, 5, outline);
+    px(ctx, 7, headY + 6, 2, 3, hatColor);
+    px(ctx, 23, headY + 5, 3, 5, outline);
+    px(ctx, 23, headY + 6, 2, 3, hatColor);
+  } else if (hat === "crown") {
+    // Champion Gold Crown with ruby/sapphire jewels
+    px(ctx, 9, headY - 3, 14, 5, outline);
+    px(ctx, 10, headY - 1, 12, 3, "#facc15");
+    px(ctx, 10, headY - 2, 2, 2, "#fef08a");
+    px(ctx, 15, headY - 3, 2, 3, "#fef08a");
+    px(ctx, 20, headY - 2, 2, 2, "#fef08a");
+    px(ctx, 15, headY, 2, 1, "#ef4444");
+    px(ctx, 11, headY, 1, 1, "#38bdf8");
+    px(ctx, 20, headY, 1, 1, "#38bdf8");
+  }
+
+  // 11. Dive visor & bubbles
+  if (mode === "dive") {
+    px(ctx, 9, headY + 6, 14, 5, "#0284c7");
+    px(ctx, 10, headY + 7, 12, 3, "#7dd3fc");
+    px(ctx, 25, 5, 3, 3, "#e0f2fe");
+    px(ctx, 27, 1, 2, 2, "#bae6fd");
+  }
+
+  return canvas;
+}
+
 function drawCharacterCanvas(key: string, opts?: CharacterSpriteOptions): HTMLCanvasElement {
+  if (key === "player" && opts?.trainer) {
+    return drawPlayerProtagonistCanvas(
+      opts.trainer,
+      opts.dir ?? "down",
+      (opts.frame ?? 0) % 3,
+      opts.mode ?? "walk"
+    );
+  }
+
   const [canvas, ctx] = makeCanvas(24, 32);
   if (key === "pc_terminal") {
     drawTerminalSprite(ctx, false);
@@ -621,8 +1217,24 @@ export function getPixelSprite(
     const dir = options?.dir ?? "down";
     const frame = (options?.frame ?? 0) % 3;
     const mode = options?.mode ?? "walk";
-    const tr = options?.trainer
-      ? `${options.trainer.skin}|${options.trainer.hairColor}|${options.trainer.outfit}|${options.trainer.hat}|${options.trainer.shoes}`
+    const t = options?.trainer;
+    const tr = t
+      ? [
+          t.skin,
+          t.hairStyle,
+          t.hairColor,
+          t.hat,
+          t.hatColor ?? "",
+          t.outfitStyle ?? "",
+          t.outfit,
+          t.accentColor ?? "",
+          t.pantsColor ?? "",
+          t.bag,
+          t.shoes,
+          t.accessory ?? "",
+          t.eyeColor ?? "",
+          t.cheekMarks ? "1" : "0",
+        ].join("|")
       : `${options?.shirtColor ?? ""}|${options?.hairColor ?? ""}|${options?.hatColor ?? ""}`;
     cacheKey = `char:${key}:${dir}:${frame}:${mode}:${tr}`;
   } else if (category === "buildings") {

@@ -208,15 +208,81 @@ export interface RegionInfo {
   };
 }
 
+export type TrainerHairStyle =
+  | "spiky"
+  | "bob"
+  | "ponytail"
+  | "cap_tuck"
+  | "long"
+  | "twin_tails"
+  | "side_swept"
+  | "parted"
+  | "braid";
+
+export type TrainerHatStyle =
+  | "none"
+  | "red_cap"
+  | "ash_cap"
+  | "leaf_hat"
+  | "straw_hat"
+  | "beanie"
+  | "sunhat"
+  | "bandana"
+  | "beret"
+  | "visor"
+  | "goggles_cap"
+  | "ribbon"
+  | "headphones"
+  | "crown";
+
+export type TrainerOutfitStyle =
+  | "kanto_vest"
+  | "indigo_jacket"
+  | "hoodie"
+  | "tunic_skirt"
+  | "academy_blazer"
+  | "ranger_coat"
+  | "lab_coat"
+  | "kimono"
+  | "ace_trench"
+  | "athletic_jersey";
+
+export type TrainerBagStyle =
+  | "backpack"
+  | "satchel"
+  | "duffel"
+  | "waist_pack"
+  | "pokeball_belt";
+
+export type TrainerAccessory =
+  | "none"
+  | "scarf"
+  | "glasses"
+  | "shades"
+  | "cape"
+  | "gloves"
+  | "mega_ring"
+  | "pendant"
+  | "suspenders";
+
 export interface TrainerCustomization {
   name: string;
+  presetId?: string;
+  canonOrigin?: "game" | "anime" | "manga" | "custom";
   skin: string;
-  hairStyle: "spiky" | "bob" | "ponytail" | "cap_tuck";
+  hairStyle: TrainerHairStyle;
   hairColor: string;
-  hat: "none" | "red_cap" | "beanie" | "sunhat" | "crown";
+  hat: TrainerHatStyle;
+  hatColor?: string;
+  outfitStyle?: TrainerOutfitStyle;
   outfit: string;
-  bag: "backpack" | "satchel" | "duffel";
+  accentColor?: string;
+  pantsColor?: string;
+  bag: TrainerBagStyle;
   shoes: string;
+  accessory?: TrainerAccessory;
+  eyeColor?: string;
+  cheekMarks?: boolean;
 }
 
 export interface QoLSettings {

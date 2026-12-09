@@ -13,8 +13,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="antialiased select-none overflow-x-hidden">{children}</body>
+    <html lang="en" suppressHydrationWarning>
+      <body className="antialiased select-none overflow-x-hidden" suppressHydrationWarning>
+        {children}
+      </body>
     </html>
   );
 }

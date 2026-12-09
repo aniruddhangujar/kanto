@@ -32,6 +32,7 @@ import {
 } from "@/data/saveMigration";
 import { MOVES_DB } from "@/data/moves";
 import { ITEM_BY_ID, DEFAULT_BAG, BagInventory } from "@/data/items";
+import { DEFAULT_TRAINER } from "@/data/trainerPresets";
 import { chiptune } from "@/audio/chiptune";
 import {
   EncounterMethod,
@@ -103,16 +104,7 @@ export default function HomePage() {
   const [pcBox, setPcBox] = useState<PokemonInstance[]>([]);
   const [muted, setMuted] = useState(false);
 
-  const [trainer, setTrainer] = useState<TrainerCustomization>({
-    name: "Red",
-    skin: "#fde68a",
-    hairStyle: "spiky",
-    hairColor: "#1e293b",
-    hat: "red_cap",
-    outfit: "#2563eb",
-    bag: "backpack",
-    shoes: "#ef4444",
-  });
+  const [trainer, setTrainer] = useState<TrainerCustomization>(DEFAULT_TRAINER);
 
   const [qol, setQol] = useState<QoLSettings>({
     expShare: true,
@@ -165,12 +157,21 @@ export default function HomePage() {
   } | null>(null);
 
   const [onlinePlayers, setOnlinePlayers] = useState<OnlinePlayer[]>([]);
+  const [selfSocketId, setSelfSocketId] = useState<string>("");
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [toast, setToast] = useState<string>("");
   const [dialogue, setDialogue] = useState<string>("");
   const [titleCard, setTitleCard] = useState<{ name: string; subtitle: string } | null>(null);
   const socketRef = useRef<Socket | null>(null);
   const latestPlayerPosRef = useRef<{ x: number; y: number }>({ x: 560, y: 420 });
+
+  const remoteOnlinePlayers = useMemo(
+    () =>
+      onlinePlayers.filter(
+        (p) => p.id !== selfSocketId && (!socketRef.current?.id || p.id !== socketRef.current.id)
+      ),
+    [onlinePlayers, selfSocketId]
+  );
 
   const zones = useMemo(() => getRegionZones(region), [region]);
   const currentZone = zones[zoneId] ?? zones.starter_town;
@@ -244,6 +245,7 @@ export default function HomePage() {
     socketRef.current = socket;
 
     socket.on("connect", () => {
+      setSelfSocketId(socket.id ?? "");
       socket.emit("player:join", {
         name: trainer.name,
         region: region.id,
@@ -255,8 +257,12 @@ export default function HomePage() {
       });
     });
 
-    socket.on("players:sync", (list: OnlinePlayer[]) => setOnlinePlayers(list));
+    socket.on("players:sync", (list: OnlinePlayer[]) => {
+      if (socket.id) setSelfSocketId(socket.id);
+      setOnlinePlayers(list);
+    });
     socket.on("player:moved", (movedPlayer: OnlinePlayer) => {
+      if (movedPlayer.id === socket.id) return;
       setOnlinePlayers((prev) => {
         const exists = prev.some((p) => p.id === movedPlayer.id);
         return exists
@@ -273,6 +279,7 @@ export default function HomePage() {
 
     return () => {
       socketRef.current = null;
+      setSelfSocketId("");
       socket.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -304,7 +311,13 @@ export default function HomePage() {
         return;
       }
 
-      if (dialogue && (e.key === "Escape" || e.key === " " || e.key === "Enter")) {
+      if (
+        dialogue &&
+        (e.key === "Escape" || e.key === " " || e.key === "Enter" || e.key === "e" || e.key === "E")
+      ) {
+        e.preventDefault();
+        if (e.repeat) return;
+        e.stopPropagation();
         setDialogue("");
         return;
       }
@@ -1107,7 +1120,7 @@ export default function HomePage() {
           flyMountDexId={flyMount?.dexId ?? null}
           surfMountDexId={surfMount?.dexId ?? null}
           flyTransition={flyTransition}
-          onlinePlayers={onlinePlayers}
+          onlinePlayers={remoteOnlinePlayers}
           onMove={(x, y) => {
             latestPlayerPosRef.current = { x, y };
             socketRef.current?.emit("player:move", { x, y, region: region.id, zoneId: currentZone.id });
@@ -1127,7 +1140,7 @@ export default function HomePage() {
           onNpcInteract={handleNpcInteract}
           onFollowerTalk={(msg) => setDialogue(msg)}
           onOnlinePlayerClick={(p) => {
-            if (p.name !== trainer.name) setModal("ycomm");
+            if (p.id !== selfSocketId) setModal("ycomm");
           }}
         />
       </div>
@@ -1148,7 +1161,7 @@ export default function HomePage() {
       {/* Minimal Top-Right Corner HUD: ₽ / Badges / Y-Comm / Menu */}
       <div className="pointer-events-none absolute top-3 right-3 z-20 flex items-center gap-2">
         <div className="pointer-events-auto pixel-frame rounded-xl px-3 py-1.5 flex items-center gap-3 text-xs bg-slate-950/85 backdrop-blur-sm">
-          <span className="font-bold text-amber-300">₽{money.toLocaleString()}</span>
+          <span className="font-bold text-amber-300">₽{money.toLocaleString("en-US")}</span>
           <span className="text-slate-600">|</span>
           <span className="flex items-center gap-1 text-emerald-300 font-bold">
             <Award className="w-3.5 h-3.5" /> {badges.length}
@@ -1379,6 +1392,7 @@ export default function HomePage() {
       {modal === "ycomm" && (
         <YCommModal
           onlinePlayers={onlinePlayers}
+          selfId={selfSocketId}
           selfName={trainer.name}
           leadPokemon={party[0] ?? null}
           chatMessages={chatMessages}
