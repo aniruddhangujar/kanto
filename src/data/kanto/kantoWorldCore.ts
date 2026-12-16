@@ -189,11 +189,17 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
     groundColor: KANTO_GRASS,
     pathColor: KANTO_PATH,
     skyColor: KANTO_SKY,
+    treeStyle: "oak",
     paths: [
-      { x: 495, y: 0, w: 130, h: 520 },
-      { x: 220, y: 330, w: 680, h: 86 },
-      { x: 220, y: 195, w: 120, h: 165 },
-      { x: 780, y: 195, w: 120, h: 165 },
+      { x: 495, y: 0, w: 130, h: 450 },
+      { x: 215, y: 295, w: 690, h: 84 },
+      { x: 215, y: 195, w: 120, h: 125 },
+      { x: 785, y: 195, w: 120, h: 125 },
+      { x: 215, y: 379, w: 115, h: 185 },
+      { x: 740, y: 379, w: 125, h: 185 },
+    ],
+    terrainZones: [
+      { x: 410, y: 550, w: 295, h: 40, kind: "sand" },
     ],
     exits: [
       {
@@ -281,18 +287,46 @@ export function buildKantoCoreZones(): Record<string, WorldZone> {
     ],
     tallGrass: [],
     waterPonds: [{ x: 425, y: 585, w: 265, h: 135 }],
+    fences: [
+      { x: 375, y: 405, w: 120, h: 10 },
+      { x: 645, y: 585, w: 250, h: 10 },
+    ],
     flowers: [
-      { x: 390, y: 280, color: 0xf43f5e },
-      { x: 420, y: 295, color: 0xfacc15 },
-      { x: 705, y: 280, color: 0x38bdf8 },
+      { x: 390, y: 430, color: 0xf43f5e },
+      { x: 420, y: 435, color: 0xfacc15 },
+      { x: 450, y: 430, color: 0xf43f5e },
+      { x: 390, y: 270, color: 0xf43f5e },
+      { x: 420, y: 280, color: 0xfacc15 },
+      { x: 705, y: 270, color: 0x38bdf8 },
     ],
     signs: [
       {
         id: "pallet_sign",
         x: 495,
-        y: 365,
+        y: 355,
         kind: "signpost",
         text: "PALLET TOWN — Shades of your journey await! Head north to Route 1 or visit Professor Oak's Lab.",
+      },
+      {
+        id: "red_mailbox",
+        x: 168,
+        y: 235,
+        kind: "mailbox",
+        text: "RED'S HOUSE — Mom is resting downstairs and ready to heal your party!",
+      },
+      {
+        id: "blue_mailbox",
+        x: 725,
+        y: 235,
+        kind: "mailbox",
+        text: "BLUE'S HOUSE — Daisy Oak has a Kanto Town Map for aspiring Trainers.",
+      },
+      {
+        id: "oak_lab_sign",
+        x: 660,
+        y: 545,
+        kind: "signpost",
+        text: "OAK POKÉMON RESEARCH LAB — Studying Pokémon habitats across Kanto.",
       },
     ],
     bushes: [

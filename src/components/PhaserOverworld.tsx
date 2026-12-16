@@ -1248,7 +1248,67 @@ export default function PhaserOverworld({
         }
       }
 
-      // Draw Water Ponds with animated wave shimmer
+      // Draw Regional Specialty Terrain Zones (beaches, festival stages, battle courts, docks, bridges, geoglyphs)
+      for (const tz of z.terrainZones || []) {
+        if (tz.kind === "sand") {
+          drawGroundQuad(tz.x, tz.y, tz.w, tz.h, "#eab676", "#d4a373");
+        } else if (tz.kind === "cobble" || tz.kind === "plaza") {
+          drawGroundQuad(tz.x, tz.y, tz.w, tz.h, tz.kind === "plaza" ? "#cbd5e1" : "#d6ccc2", "#94a3b8");
+          drawGroundQuad(tz.x + 8, tz.y + 8, Math.max(4, tz.w - 16), Math.max(4, tz.h - 16), "rgba(255,255,255,0.14)");
+        } else if (tz.kind === "wood_stage") {
+          // Iki Town raised Hawaiian ceremonial festival stage
+          drawGroundQuad(tz.x + 4, tz.y + 8, tz.w, tz.h, "rgba(0,0,0,0.34)");
+          drawGroundQuad(tz.x, tz.y, tz.w, tz.h, "#92400e", "#451a03");
+          drawGroundQuad(tz.x + 8, tz.y + 8, Math.max(4, tz.w - 16), Math.max(4, tz.h - 16), "#b45309", "#f59e0b");
+          const c = project(tz.x + tz.w / 2, tz.y + tz.h / 2, 0);
+          ctx!.strokeStyle = "rgba(254, 240, 138, 0.75)";
+          ctx!.lineWidth = 2;
+          ctx!.beginPath();
+          ctx!.ellipse(c.sx, c.sy, tz.w * 0.24 * c.scale, tz.h * 0.22 * c.scale, 0, 0, Math.PI * 2);
+          ctx!.stroke();
+        } else if (tz.kind === "battle_court") {
+          // Postwick & Cabo Poco outdoor Trainer Battle Court with crisp white Poké Ball markings
+          drawGroundQuad(tz.x, tz.y, tz.w, tz.h, "#b45309", "#f8fafc");
+          drawGroundQuad(tz.x + 6, tz.y + 6, Math.max(4, tz.w - 12), Math.max(4, tz.h - 12), "#c2410c", "rgba(255,255,255,0.85)");
+          const c = project(tz.x + tz.w / 2, tz.y + tz.h / 2, 0);
+          ctx!.strokeStyle = "rgba(255,255,255,0.85)";
+          ctx!.lineWidth = 2;
+          ctx!.beginPath();
+          ctx!.ellipse(c.sx, c.sy, tz.w * 0.16 * c.scale, tz.h * 0.2 * c.scale, 0, 0, Math.PI * 2);
+          ctx!.stroke();
+        } else if (tz.kind === "dock" || tz.kind === "bridge") {
+          drawGroundQuad(tz.x, tz.y, tz.w, tz.h, "#9a5b25", "#451a03");
+          const plankStep = 22;
+          for (let px0 = tz.x + plankStep; px0 < tz.x + tz.w - 6; px0 += plankStep) {
+            drawGroundQuad(px0, tz.y + 2, 2, Math.max(2, tz.h - 4), "rgba(69,26,3,0.45)");
+          }
+        } else if (tz.kind === "geoglyph") {
+          // Turffield iconic ancient hillside chalk geoglyph
+          drawGroundQuad(tz.x, tz.y, tz.w, tz.h, "#365314", "#84cc16");
+          const c = project(tz.x + tz.w / 2, tz.y + tz.h / 2, 0);
+          ctx!.strokeStyle = "rgba(248, 250, 252, 0.85)";
+          ctx!.lineWidth = 3;
+          ctx!.beginPath();
+          ctx!.ellipse(c.sx, c.sy, tz.w * 0.28 * c.scale, tz.h * 0.22 * c.scale, 0, 0, Math.PI * 2);
+          ctx!.stroke();
+          ctx!.beginPath();
+          ctx!.moveTo(c.sx - 24 * c.scale, c.sy - 8 * c.scale);
+          ctx!.lineTo(c.sx, c.sy - 22 * c.scale);
+          ctx!.lineTo(c.sx + 24 * c.scale, c.sy - 8 * c.scale);
+          ctx!.stroke();
+        } else if (tz.kind === "olive_field") {
+          // Cortondo Olive Roll Arena
+          drawGroundQuad(tz.x, tz.y, tz.w, tz.h, "#4d7c0f", "#bef264");
+          drawGroundQuad(tz.x + 12, tz.y + 12, Math.max(4, tz.w - 24), Math.max(4, tz.h - 24), "#3f6212", "#fef08a");
+        } else if (tz.kind === "rail_track") {
+          // Oreburgh coal mine tracks
+          drawGroundQuad(tz.x, tz.y, tz.w, tz.h, "#57534e", "#292524");
+          drawGroundQuad(tz.x, tz.y + 6, tz.w, 3, "#cbd5e1");
+          drawGroundQuad(tz.x, tz.y + Math.max(8, tz.h - 9), tz.w, 3, "#cbd5e1");
+        }
+      }
+
+      // Draw Water Ponds with animated wave shimmer (bridges & docks rendered on top if needed)
       for (const w of z.waterPonds) {
         const wave = 0.78 + Math.sin(now * 0.003) * 0.1;
         drawGroundQuad(w.x, w.y, w.w, w.h, `rgba(2,132,199,${wave})`, "#38bdf8");
@@ -1259,6 +1319,16 @@ export default function PhaserOverworld({
         ctx!.beginPath();
         ctx!.ellipse(center.sx, center.sy, rippleR * center.scale, rippleR * 0.42 * center.scale, 0, 0, Math.PI * 2);
         ctx!.stroke();
+      }
+
+      // Re-draw wooden bridges & coastal docks above water ponds so players walk visibly across them
+      for (const tz of z.terrainZones || []) {
+        if (tz.kind === "bridge" || tz.kind === "dock") {
+          drawGroundQuad(tz.x, tz.y, tz.w, tz.h, "#a16207", "#451a03");
+          for (let px0 = tz.x + 20; px0 < tz.x + tz.w - 4; px0 += 20) {
+            drawGroundQuad(px0, tz.y + 2, 2, Math.max(2, tz.h - 4), "rgba(69,26,3,0.45)");
+          }
+        }
       }
 
       // Draw Deep-Water Dive Spots
@@ -1528,22 +1598,52 @@ export default function PhaserOverworld({
         );
       }
 
-      // 2. Trees
-      const treeKey =
-        reg.theme.ambientParticle === "sakura"
-          ? "tree_sakura"
-          : reg.theme.ambientParticle === "snow"
-          ? "tree_snow"
-          : z.biome === "sea"
-          ? "tree_palm"
-          : reg.id === "johto" || reg.id === "sinnoh"
-          ? "tree_pine"
-          : "tree_oak";
+      // 2. Trees (respecting zone-specific regional flora)
+      const treeKey = z.treeStyle
+        ? `tree_${z.treeStyle}`
+        : reg.id === "alola"
+        ? "tree_palm"
+        : reg.id === "paldea"
+        ? "tree_olive"
+        : reg.theme.ambientParticle === "sakura"
+        ? "tree_sakura"
+        : reg.theme.ambientParticle === "snow"
+        ? "tree_snow"
+        : z.biome === "sea"
+        ? "tree_palm"
+        : reg.id === "johto" || reg.id === "sinnoh"
+        ? "tree_pine"
+        : "tree_oak";
       for (let i = 0; i < z.trees.length; i++) {
         const t = z.trees[i];
         const sway = Math.sin(now * 0.002 + i * 1.1) * 2.2;
         const spr = getPixelSprite("environment", treeKey);
         pushCardBillboard(`tree_${z.id}_${i}`, t.x, t.y + 14, 62, 74, 520, spr, { wobbleX: sway });
+      }
+
+      // 2b. Iconic Regional Town Landmarks (Moving Truck, Fountains, Rhyhorn Paddock, Wooloo, Tiki Torches, etc.)
+      for (const lm of z.landmarks || []) {
+        const spr = getPixelSprite("environment", `landmark_${lm.kind}`);
+        const sizeMap: Record<string, [number, number]> = {
+          moving_truck: [96, 62],
+          fountain: [78, 70],
+          lighthouse: [68, 104],
+          rhyhorn_paddock: [84, 62],
+          wooloo_pasture: [72, 56],
+          tiki_torch: [34, 58],
+          standing_stone: [54, 76],
+          mine_cart: [60, 48],
+          streetlamp: [30, 66],
+          archway: [84, 70],
+          giant_olive: [56, 56],
+          sprout_pillar: [40, 58],
+          pier_post: [32, 46],
+        };
+        const [lw, lh] = sizeMap[lm.kind] || [56, 56];
+        pushCardBillboard(`lm_${z.id}_${lm.id}`, lm.x, lm.y, lw, lh, 560, spr, {
+          label: lm.label,
+          labelColor: "#fde68a",
+        });
       }
 
       // 3. Interactive Bushes, Coral & Kelp
@@ -2001,11 +2101,20 @@ export default function PhaserOverworld({
       }
 
       // 13. Player Trainer Sprite (Walk / Let's Go Aerial Fly / Surf Mount / Dive)
+      const onBridgeOrDock = (z.terrainZones || []).some(
+        (tz) =>
+          (tz.kind === "bridge" || tz.kind === "dock") &&
+          sim.playerX >= tz.x &&
+          sim.playerX <= tz.x + tz.w &&
+          sim.playerY >= tz.y &&
+          sim.playerY <= tz.y + tz.h
+      );
       const inWater =
-        z.type === "sea" ||
-        z.waterPonds.some(
-          (w) => sim.playerX >= w.x && sim.playerX <= w.x + w.w && sim.playerY >= w.y && sim.playerY <= w.y + w.h
-        );
+        !onBridgeOrDock &&
+        (z.type === "sea" ||
+          z.waterPonds.some(
+            (w) => sim.playerX >= w.x && sim.playerX <= w.x + w.w && sim.playerY >= w.y && sim.playerY <= w.y + w.h
+          ));
       const isSoaring =
         stateRef.current.isFlying &&
         z.type !== "interior" &&

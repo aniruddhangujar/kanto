@@ -9,6 +9,7 @@ import {
 } from "@/types/pokemon";
 import { getCompleteKantoZones } from "./kanto";
 import { expandOpenWorldZones } from "./openWorldExpander";
+import { buildRegionalTownBundle } from "./regionalTowns";
 
 const regionZonesCache = new Map<RegionId, Record<string, WorldZone>>();
 
@@ -77,7 +78,67 @@ export type BuildingStyle =
   | "game_corner"
   | "regional_lab"
   | "regional_house"
+  | "hoenn_lab"
+  | "hoenn_house"
+  | "sinnoh_house"
+  | "unova_lab"
+  | "unova_house"
+  | "kalos_townhouse"
+  | "alola_hut"
+  | "galar_cottage"
+  | "galar_stadium"
+  | "paldea_villa"
+  | "paldea_lighthouse"
+  | "johto_pagoda"
+  | "devon_hq"
+  | "train_station"
+  | "olive_mill"
   | "default";
+
+export type TerrainZoneKind =
+  | "sand"
+  | "cobble"
+  | "wood_stage"
+  | "battle_court"
+  | "plaza"
+  | "geoglyph"
+  | "olive_field"
+  | "rail_track"
+  | "bridge"
+  | "dock";
+
+export interface TerrainZone {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  kind: TerrainZoneKind;
+}
+
+export type LandmarkKind =
+  | "moving_truck"
+  | "fountain"
+  | "lighthouse"
+  | "rhyhorn_paddock"
+  | "wooloo_pasture"
+  | "tiki_torch"
+  | "standing_stone"
+  | "mine_cart"
+  | "streetlamp"
+  | "archway"
+  | "giant_olive"
+  | "sprout_pillar"
+  | "pier_post";
+
+export interface WorldLandmark {
+  id: string;
+  x: number;
+  y: number;
+  kind: LandmarkKind;
+  label?: string;
+}
+
+export type TreeStyle = "oak" | "pine" | "sakura" | "snow" | "palm" | "olive" | "birch";
 
 export interface WorldBuilding {
   id: string;
@@ -327,6 +388,9 @@ export interface WorldZone {
   tallGrass: RectArea[];
   waterPonds: RectArea[];
   paths?: RectArea[];
+  terrainZones?: TerrainZone[];
+  landmarks?: WorldLandmark[];
+  treeStyle?: TreeStyle;
   fences?: RectArea[];
   hedges?: RectArea[];
   windTurbines?: { x: number; y: number }[];
@@ -514,15 +578,15 @@ export const REGION_RAID_BOSSES: Record<RegionId, RaidBossEntry[]> = {
 };
 
 const REGION_VILLAGES: Record<RegionId, { village: string; city: string }> = {
-  kanto: { village: "Viridian Village", city: "Pewter City" },
-  johto: { village: "Cherrygrove Village", city: "Violet City" },
-  hoenn: { village: "Oldale Village", city: "Rustboro City" },
-  sinnoh: { village: "Sandgem Village", city: "Oreburgh City" },
-  unova: { village: "Accumula Village", city: "Striaton City" },
-  kalos: { village: "Aquacorde Village", city: "Santalune City" },
-  alola: { village: "Hau'oli Village", city: "Melemele City" },
-  galar: { village: "Wedgehurst Village", city: "Turffield City" },
-  paldea: { village: "Los Platos Village", city: "Cortondo City" },
+  kanto: { village: "Viridian City", city: "Pewter City" },
+  johto: { village: "Cherrygrove City", city: "Violet City" },
+  hoenn: { village: "Oldale Town", city: "Rustboro City" },
+  sinnoh: { village: "Sandgem Town", city: "Oreburgh City" },
+  unova: { village: "Accumula Town", city: "Striaton City" },
+  kalos: { village: "Aquacorde Town", city: "Santalune City" },
+  alola: { village: "Hau'oli City", city: "Melemele Trial Plaza" },
+  galar: { village: "Wedgehurst", city: "Turffield" },
+  paldea: { village: "Los Platos", city: "Cortondo" },
 };
 
 export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
@@ -531,164 +595,67 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
   }
   const cached = regionZonesCache.get(region.id);
   if (cached) return cached;
-  const prof = REGION_PROFESSORS[region.id];
   const villain = REGION_VILLAINS[region.id];
   const raidBosses = REGION_RAID_BOSSES[region.id];
-  const { village, city } = REGION_VILLAGES[region.id];
   const grass = region.theme.grassColor;
   const sky = region.theme.skyColor;
 
-  const starterTown: WorldZone = {
-    id: "starter_town",
-    name: region.starterTown,
-    subtitle: `A peaceful beginning in ${region.name}.`,
-    type: "town",
-    biome: "town",
-    width: 1120,
-    height: 760,
-    defaultSpawn: { x: 560, y: 420 },
-    groundColor: grass,
-    pathColor: 0xd6c79c,
-    skyColor: sky,
-    paths: [
-      { x: 495, y: 0, w: 130, h: 520 },
-      { x: 220, y: 330, w: 680, h: 86 },
-      { x: 220, y: 200, w: 120, h: 160 },
-      { x: 780, y: 200, w: 120, h: 160 },
-    ],
-    exits: [
-      {
-        id: "to_route_1",
-        label: `North → ${region.routeName}`,
-        rect: { x: 490, y: 0, w: 140, h: 42 },
-        targetZoneId: "route_1",
-        targetX: 560,
-        targetY: 670,
-        direction: "north",
-      },
-    ],
-    buildings: [
-      {
-        id: "region_lab",
-        label: `${prof.split(" ").pop()?.toUpperCase() || "PROF"}'S LAB`,
-        x: 160,
-        y: 120,
-        w: 190,
-        h: 125,
-        roofColor: 0x0d9488,
-        wallColor: 0xf1f5f9,
-        style: "regional_lab",
-        doorRect: { x: 235, y: 215, w: 40, h: 35 },
-        targetZoneId: "lab_interior",
-        targetX: 400,
-        targetY: 480,
-      },
-      {
-        id: "player_home",
-        label: "PLAYER'S HOUSE",
-        x: 770,
-        y: 120,
-        w: 180,
-        h: 125,
-        roofColor: 0x0284c7,
-        wallColor: 0xfef3c7,
-        style: "regional_house",
-        doorRect: { x: 840, y: 215, w: 40, h: 35 },
-        targetZoneId: "player_house_interior",
-        targetX: 400,
-        targetY: 480,
-      },
-      {
-        id: "town_boutique",
-        label: "BOUTIQUE",
-        x: 200,
-        y: 440,
-        w: 155,
-        h: 112,
-        roofColor: 0xdb2777,
-        wallColor: 0xfef3c7,
-        style: "boutique",
-        doorRect: { x: 258, y: 522, w: 40, h: 35 },
-        targetZoneId: "boutique_interior",
-        targetX: 400,
-        targetY: 490,
-      },
-      {
-        id: "town_daycare",
-        label: "DAYCARE",
-        x: 760,
-        y: 440,
-        w: 155,
-        h: 112,
-        roofColor: 0xea580c,
-        wallColor: 0xfef3c7,
-        style: "daycare",
-        doorRect: { x: 818, y: 522, w: 40, h: 35 },
-        targetZoneId: "daycare_interior",
-        targetX: 400,
-        targetY: 490,
-      },
-    ],
-    tallGrass: [],
-    waterPonds: [{ x: 420, y: 560, w: 280, h: 120 }],
-    flowers: [
-      { x: 375, y: 280, color: 0xf43f5e },
-      { x: 405, y: 295, color: 0xfacc15 },
-      { x: 710, y: 280, color: 0x38bdf8 },
-      { x: 735, y: 295, color: 0xf472b6 },
-    ],
-    signs: [
-      {
-        id: "starter_sign",
-        x: 500,
-        y: 365,
-        kind: "signpost",
-        text: `${region.starterTown} — Explore the 2.5D pop-up world! Spot wild Pokémon in bushes & challenge Dynamax Dens!`,
-      },
-    ],
-    bushes: [
-      { x: 145, y: 390, kind: "berry_bush" },
-      { x: 960, y: 390, kind: "berry_bush" },
-      { x: 380, y: 490, kind: "bush" },
-      { x: 725, y: 490, kind: "bush" },
-    ],
-    trees: [
-      { x: 65, y: 85 }, { x: 140, y: 75 }, { x: 980, y: 85 }, { x: 1055, y: 165 },
-      { x: 70, y: 310 }, { x: 1040, y: 420 }, { x: 980, y: 655 }, { x: 120, y: 655 },
-      { x: 420, y: 95 }, { x: 700, y: 95 },
-    ],
-    rocks: [],
-    npcs: [
-      {
-        id: "prof_npc",
-        name: prof,
-        role: "Pokémon Researcher",
-        spriteKey: `prof_${region.id}`,
-        x: 560,
-        y: 265,
-        shirtColor: 0xf8fafc,
-        hairColor: 0x94a3b8,
-        action: {
-          type: "dialogue",
-          text: `${prof}: "Welcome to ${region.starterTown}! Head north onto ${region.routeName} to see wild Pokémon roaming in the bushes and investigate glowing Dynamax Dens!"`,
-        },
-      },
-      {
-        id: "town_guide",
-        name: "Aide",
-        role: "Town Guide",
-        spriteKey: "aide",
-        x: 420,
-        y: 425,
-        shirtColor: 0x38bdf8,
-        hairColor: 0x1e293b,
-        action: {
-          type: "dialogue",
-          text: `Press X or Esc for Menu, M for Map, Shift to Sprint, and Space or V on a deep ocean trench to Dive underwater!`,
-        },
-      },
+  const townBundle = buildRegionalTownBundle(region);
+  const starterTown = townBundle.starterTown;
+  const forestVillage: WorldZone = {
+    ...townBundle.forestVillage,
+    wildTable: townBundle.forestVillage.wildTable ?? [
+      { dexId: region.wildPool[1] || 19, minLevel: 8, maxLevel: 10, weight: 45 },
+      { dexId: region.wildPool[2] || 25, minLevel: 9, maxLevel: 12, weight: 35 },
+      { dexId: region.wildPool[3] || 92, minLevel: 10, maxLevel: 13, weight: 20 },
     ],
   };
+  const gymCity = townBundle.gymCity;
+  const village = forestVillage.name || REGION_VILLAGES[region.id].village;
+  const city = gymCity.name || REGION_VILLAGES[region.id].city;
+
+  const isSouthHeadingRoute1 = townBundle.route1Return?.exitDirection === "north";
+  const route1Exits: ZoneExit[] = isSouthHeadingRoute1
+    ? [
+        {
+          id: "back_to_town",
+          label: `North → ${region.starterTown}`,
+          rect: { x: 490, y: 0, w: 140, h: 42 },
+          targetZoneId: "starter_town",
+          targetX: townBundle.route1Return?.targetX ?? 560,
+          targetY: townBundle.route1Return?.targetY ?? 660,
+          direction: "north",
+        },
+        {
+          id: "to_village",
+          label: `South → ${village}`,
+          rect: { x: 490, y: 718, w: 140, h: 42 },
+          targetZoneId: "forest_village",
+          targetX: 560,
+          targetY: 95,
+          direction: "south",
+        },
+      ]
+    : [
+        {
+          id: "back_to_town",
+          label: `South → ${region.starterTown}`,
+          rect: { x: 490, y: 718, w: 140, h: 42 },
+          targetZoneId: "starter_town",
+          targetX: townBundle.route1Return?.targetX ?? 560,
+          targetY: townBundle.route1Return?.targetY ?? 95,
+          direction: "south",
+        },
+        {
+          id: "to_village",
+          label: `North → ${village}`,
+          rect: { x: 490, y: 0, w: 140, h: 42 },
+          targetZoneId: "forest_village",
+          targetX: 560,
+          targetY: 670,
+          direction: "north",
+        },
+      ];
 
   const route1: WorldZone = {
     id: "route_1",
@@ -696,33 +663,18 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
     subtitle: `Visible wild Pokémon patrol the bushes & tall grass!`,
     type: "route",
     biome: "forest",
+    treeStyle: starterTown.treeStyle,
     width: 1120,
     height: 760,
-    defaultSpawn: { x: 560, y: 650 },
+    defaultSpawn: {
+      x: townBundle.route1Return?.routeSpawnX ?? 560,
+      y: townBundle.route1Return?.routeSpawnY ?? 650,
+    },
     groundColor: grass,
     pathColor: 0xd6c79c,
     skyColor: sky,
     roamingCount: 6,
-    exits: [
-      {
-        id: "back_to_town",
-        label: `South → ${region.starterTown}`,
-        rect: { x: 490, y: 718, w: 140, h: 42 },
-        targetZoneId: "starter_town",
-        targetX: 560,
-        targetY: 95,
-        direction: "south",
-      },
-      {
-        id: "to_village",
-        label: `North → ${village}`,
-        rect: { x: 490, y: 0, w: 140, h: 42 },
-        targetZoneId: "forest_village",
-        targetX: 560,
-        targetY: 670,
-        direction: "north",
-      },
-    ],
+    exits: route1Exits,
     buildings: [],
     tallGrass: [
       { x: 150, y: 150, w: 260, h: 185 },
@@ -827,131 +779,6 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
     ],
   };
 
-  const forestVillage: WorldZone = {
-    id: "forest_village",
-    name: village,
-    subtitle: `Poké Center, Poké Mart & the Retro Game Corner Arcade.`,
-    type: "village",
-    biome: "town",
-    width: 1120,
-    height: 760,
-    defaultSpawn: { x: 560, y: 650 },
-    groundColor: grass,
-    pathColor: 0xd6c79c,
-    skyColor: sky,
-    roamingCount: 3,
-    exits: [
-      {
-        id: "back_to_route1",
-        label: `South → ${region.routeName}`,
-        rect: { x: 490, y: 718, w: 140, h: 42 },
-        targetZoneId: "route_1",
-        targetX: 560,
-        targetY: 95,
-        direction: "south",
-      },
-      {
-        id: "to_cavern",
-        label: `East → ${region.name} Cavern`,
-        rect: { x: 1078, y: 310, w: 42, h: 140 },
-        targetZoneId: "cavern",
-        targetX: 95,
-        targetY: 380,
-        direction: "east",
-      },
-    ],
-    buildings: [
-      {
-        id: "village_pokecenter",
-        label: "POKÉ CENTER",
-        x: 150,
-        y: 170,
-        w: 170,
-        h: 120,
-        roofColor: 0xe11d48,
-        wallColor: 0xf8fafc,
-        style: "pokecenter",
-        doorRect: { x: 215, y: 265, w: 40, h: 35 },
-        targetZoneId: "pokecenter_interior",
-        targetX: 400,
-        targetY: 490,
-      },
-      {
-        id: "village_game_corner",
-        label: "GAME CORNER",
-        x: 475,
-        y: 145,
-        w: 175,
-        h: 120,
-        roofColor: 0x7c3aed,
-        wallColor: 0xfef3c7,
-        style: "game_corner",
-        doorRect: { x: 542, y: 240, w: 40, h: 35 },
-        targetZoneId: "daycare_interior",
-        targetX: 400,
-        targetY: 490,
-      },
-      {
-        id: "village_pokemart",
-        label: "POKÉ MART",
-        x: 790,
-        y: 170,
-        w: 170,
-        h: 120,
-        roofColor: 0x0284c7,
-        wallColor: 0xf8fafc,
-        style: "pokemart",
-        doorRect: { x: 855, y: 265, w: 40, h: 35 },
-        targetZoneId: "pokemart_interior",
-        targetX: 400,
-        targetY: 490,
-      },
-    ],
-    tallGrass: [{ x: 140, y: 470, w: 230, h: 145 }],
-    waterPonds: [{ x: 720, y: 490, w: 200, h: 120 }],
-    bushes: [
-      { x: 135, y: 465, kind: "berry_bush" },
-      { x: 375, y: 525, kind: "bush" },
-      { x: 660, y: 545, kind: "berry_bush" },
-      { x: 430, y: 295, kind: "bush" },
-    ],
-    treasures: [
-      {
-        id: `${region.id}_village_coin`,
-        x: 940,
-        y: 590,
-        label: "Arcade Coin Case (+₽650)",
-        rewardMoney: 650,
-      },
-    ],
-    wildTable: [
-      { dexId: region.wildPool[1] || 19, minLevel: 8, maxLevel: 10, weight: 45 },
-      { dexId: region.wildPool[2] || 25, minLevel: 9, maxLevel: 12, weight: 35 },
-      { dexId: region.wildPool[3] || 92, minLevel: 10, maxLevel: 13, weight: 20 },
-    ],
-    trees: [
-      { x: 70, y: 85 }, { x: 1045, y: 85 }, { x: 70, y: 665 }, { x: 1035, y: 655 },
-      { x: 385, y: 105 }, { x: 715, y: 105 },
-    ],
-    rocks: [],
-    npcs: [
-      {
-        id: "village_elder",
-        name: "Elder Mae",
-        role: "Villager",
-        spriteKey: "elder",
-        x: 495,
-        y: 420,
-        shirtColor: 0xa855f7,
-        hairColor: 0xe2e8f0,
-        action: {
-          type: "dialogue",
-          text: `Elder Mae: "Try the Game Corner for Pixel Slots, Pinball, and Voltorb Flip! Or head east into ${region.name} Cavern toward ${city}."`,
-        },
-      },
-    ],
-  };
-
   const cavern: WorldZone = {
     id: "cavern",
     name: `${region.name} Cavern`,
@@ -1041,133 +868,6 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
     ],
   };
 
-  const gymCity: WorldZone = {
-    id: "gym_city",
-    name: city,
-    subtitle: `Home of ${region.gymName} — Leader ${region.gymLeader}.`,
-    type: "city",
-    biome: "town",
-    width: 1120,
-    height: 760,
-    defaultSpawn: { x: 560, y: 650 },
-    groundColor: grass,
-    pathColor: 0xcbd5e1,
-    skyColor: sky,
-    exits: [
-      {
-        id: "back_to_cavern",
-        label: `South → ${region.name} Cavern`,
-        rect: { x: 490, y: 718, w: 140, h: 42 },
-        targetZoneId: "cavern",
-        targetX: 560,
-        targetY: 95,
-        direction: "south",
-      },
-      {
-        id: "to_league",
-        label: `North → ${region.name} League`,
-        rect: { x: 490, y: 0, w: 140, h: 42 },
-        targetZoneId: "league_plateau",
-        targetX: 560,
-        targetY: 670,
-        direction: "north",
-        requiredBadges: 8,
-        requiredHm: "Waterfall",
-      },
-      {
-        id: "city_to_sea",
-        label: "East → Azure Sea",
-        rect: { x: 1074, y: 310, w: 46, h: 140 },
-        targetZoneId: "sea_route",
-        targetX: 90,
-        targetY: 380,
-        direction: "east",
-        requiredBadges: 2,
-        requiredHm: "Cut",
-      },
-    ],
-    buildings: [
-      {
-        id: "city_gym",
-        label: region.gymName.toUpperCase(),
-        x: 455,
-        y: 170,
-        w: 210,
-        h: 130,
-        roofColor: 0xd97706,
-        wallColor: 0xfef3c7,
-        style: "gym",
-        doorRect: { x: 540, y: 275, w: 40, h: 35 },
-        targetZoneId: "gym_interior",
-        targetX: 400,
-        targetY: 490,
-      },
-      {
-        id: "city_pokecenter",
-        label: "POKÉ CENTER",
-        x: 155,
-        y: 250,
-        w: 165,
-        h: 118,
-        roofColor: 0xe11d48,
-        wallColor: 0xf8fafc,
-        style: "pokecenter",
-        doorRect: { x: 218, y: 343, w: 40, h: 35 },
-        targetZoneId: "pokecenter_interior",
-        targetX: 400,
-        targetY: 490,
-      },
-      {
-        id: "city_pokemart",
-        label: "POKÉ MART",
-        x: 800,
-        y: 250,
-        w: 165,
-        h: 118,
-        roofColor: 0x0284c7,
-        wallColor: 0xf8fafc,
-        style: "pokemart",
-        doorRect: { x: 862, y: 343, w: 40, h: 35 },
-        targetZoneId: "pokemart_interior",
-        targetX: 400,
-        targetY: 490,
-      },
-    ],
-    tallGrass: [],
-    waterPonds: [{ x: 160, y: 510, w: 180, h: 110 }],
-    bushes: [
-      { x: 420, y: 325, kind: "bush" },
-      { x: 700, y: 325, kind: "bush" },
-      { x: 785, y: 520, kind: "berry_bush" },
-    ],
-    flowers: [
-      { x: 430, y: 360, color: 0xfacc15 },
-      { x: 690, y: 360, color: 0xf43f5e },
-    ],
-    trees: [
-      { x: 75, y: 95 }, { x: 1045, y: 95 }, { x: 75, y: 660 }, { x: 1035, y: 650 },
-      { x: 370, y: 105 }, { x: 750, y: 105 },
-    ],
-    rocks: [],
-    npcs: [
-      {
-        id: "gym_fan",
-        name: "Gym Guide",
-        role: "Supporter",
-        spriteKey: "gym_guide",
-        x: 630,
-        y: 420,
-        shirtColor: 0x10b981,
-        hairColor: 0x1e293b,
-        hatColor: 0xf59e0b,
-        action: {
-          type: "dialogue",
-          text: `Yo, Champ-in-the-making! Step into ${region.gymName} to earn badges, Surf & Dive east across Azure Sea, or head north once you hold 8 badges!`,
-        },
-      },
-    ],
-  };
-
   const leaguePlateau: WorldZone = {
     id: "league_plateau",
     name: `${region.name} League`,
@@ -1225,7 +925,33 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
     ],
   };
 
-  // Cozy Interiors
+  const findDoorExit = (
+    preferredZones: WorldZone[],
+    interiorId: string,
+    fallbackZoneId: string,
+    fallbackX: number,
+    fallbackY: number
+  ): { targetZoneId: string; targetX: number; targetY: number } => {
+    for (const z of preferredZones) {
+      const b = z.buildings.find((bldg) => bldg.targetZoneId === interiorId);
+      if (b) {
+        return {
+          targetZoneId: z.id,
+          targetX: Math.round(b.doorRect.x + b.doorRect.w / 2),
+          targetY: Math.min(z.height - 65, Math.round(b.doorRect.y + b.doorRect.h + 24)),
+        };
+      }
+    }
+    return { targetZoneId: fallbackZoneId, targetX: fallbackX, targetY: fallbackY };
+  };
+
+  const pokecenterExit = findDoorExit([forestVillage, gymCity], "pokecenter_interior", "forest_village", 560, 360);
+  const pokemartExit = findDoorExit([forestVillage, gymCity], "pokemart_interior", "forest_village", 560, 360);
+  const gymExit = findDoorExit([gymCity], "gym_interior", "gym_city", 560, 360);
+  const boutiqueExit = findDoorExit([starterTown, forestVillage], "boutique_interior", "starter_town", 420, 420);
+  const daycareExit = findDoorExit([starterTown, forestVillage], "daycare_interior", "starter_town", 640, 420);
+
+  // Cozy Interiors (exits aligned directly to each region's actual building doors!)
   const pokecenterInterior: WorldZone = {
     id: "pokecenter_interior",
     name: "Pokémon Center",
@@ -1243,9 +969,7 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
         id: "exit_pokecenter",
         label: "Exit",
         rect: { x: 350, y: 518, w: 100, h: 42 },
-        targetZoneId: "forest_village",
-        targetX: 285,
-        targetY: 360,
+        ...pokecenterExit,
         direction: "south",
       },
     ],
@@ -1309,9 +1033,7 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
         id: "exit_pokemart",
         label: "Exit",
         rect: { x: 350, y: 518, w: 100, h: 42 },
-        targetZoneId: "forest_village",
-        targetX: 805,
-        targetY: 360,
+        ...pokemartExit,
         direction: "south",
       },
     ],
@@ -1353,9 +1075,7 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
         id: "exit_gym",
         label: "Exit",
         rect: { x: 350, y: 518, w: 100, h: 42 },
-        targetZoneId: "gym_city",
-        targetX: 560,
-        targetY: 360,
+        ...gymExit,
         direction: "south",
       },
     ],
@@ -1396,9 +1116,7 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
         id: "exit_boutique",
         label: "Exit",
         rect: { x: 350, y: 518, w: 100, h: 42 },
-        targetZoneId: "starter_town",
-        targetX: 315,
-        targetY: 385,
+        ...boutiqueExit,
         direction: "south",
       },
     ],
@@ -1439,9 +1157,7 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
         id: "exit_daycare",
         label: "Exit",
         rect: { x: 350, y: 518, w: 100, h: 42 },
-        targetZoneId: "starter_town",
-        targetX: 805,
-        targetY: 385,
+        ...daycareExit,
         direction: "south",
       },
     ],
@@ -1461,109 +1177,6 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
         shirtColor: 0xea580c,
         hairColor: 0x78350f,
         action: { type: "daycare" },
-      },
-    ],
-  };
-
-  const labInterior: WorldZone = {
-    id: "lab_interior",
-    name: `${prof}'s Lab`,
-    subtitle: `Pokémon Research & Regional Field Studies in ${region.name}`,
-    type: "interior",
-    interiorKind: "lab",
-    width: 800,
-    height: 560,
-    defaultSpawn: { x: 400, y: 480 },
-    groundColor: 0xe2e8f0,
-    pathColor: 0xcbd5e1,
-    skyColor: 0x0f172a,
-    exits: [
-      {
-        id: "exit_lab",
-        label: `Exit to ${region.starterTown}`,
-        rect: { x: 360, y: 520, w: 80, h: 40 },
-        targetZoneId: "starter_town",
-        targetX: 255,
-        targetY: 270,
-        direction: "south",
-      },
-    ],
-    buildings: [],
-    tallGrass: [],
-    waterPonds: [],
-    trees: [],
-    rocks: [],
-    npcs: [
-      {
-        id: `prof_${region.id}_inside`,
-        name: prof,
-        role: "Pokémon Researcher",
-        spriteKey: `prof_${region.id}`,
-        x: 400,
-        y: 170,
-        shirtColor: 0xf8fafc,
-        hairColor: 0x78350f,
-        action: {
-          type: "dialogue",
-          text: `${prof}: "Study every Pokémon's catch rate and habitat across ${region.name}! And don't forget to test Dive in deep ocean trenches!"`,
-        },
-      },
-      {
-        id: "lab_assistant",
-        name: "Lab Aide",
-        role: "Assistant",
-        spriteKey: "aide",
-        x: 240,
-        y: 260,
-        shirtColor: 0xf8fafc,
-        hairColor: 0x1e293b,
-        action: {
-          type: "dialogue",
-          text: `Lab Aide: "Each route spawns distinct wild Pokémon directly near bushes, with unique encounter rates and shiny odds!"`,
-        },
-      },
-    ],
-  };
-
-  const playerHouseInterior: WorldZone = {
-    id: "player_house_interior",
-    name: "Player's House",
-    subtitle: "Home Sweet Home",
-    type: "interior",
-    interiorKind: "house",
-    width: 800,
-    height: 560,
-    defaultSpawn: { x: 400, y: 480 },
-    groundColor: 0xfef3c7,
-    pathColor: 0xfde68a,
-    skyColor: 0x0f172a,
-    exits: [
-      {
-        id: "exit_house",
-        label: `Exit to ${region.starterTown}`,
-        rect: { x: 360, y: 520, w: 80, h: 40 },
-        targetZoneId: "starter_town",
-        targetX: 860,
-        targetY: 270,
-        direction: "south",
-      },
-    ],
-    buildings: [],
-    tallGrass: [],
-    waterPonds: [],
-    trees: [],
-    rocks: [],
-    npcs: [
-      {
-        id: "mom_npc",
-        name: "Mom",
-        role: "Home Healer",
-        spriteKey: "mom",
-        x: 340,
-        y: 230,
-        shirtColor: 0xf43f5e,
-        hairColor: 0x78350f,
-        action: { type: "heal" },
       },
     ],
   };
@@ -1917,273 +1530,6 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
     ],
   };
 
-  if (region.id === "johto") {
-    const newBarkTown: WorldZone = {
-      id: "starter_town",
-      name: "New Bark Town",
-      subtitle: "The Town Where the Winds of a New Beginning Blow!",
-      type: "town",
-      biome: "town",
-      width: 1120,
-      height: 760,
-      defaultSpawn: { x: 480, y: 365 },
-      groundColor: 0x5ec98c,
-      pathColor: 0xd9c28c,
-      skyColor: sky,
-      paths: [
-        { x: 0, y: 320, w: 1020, h: 96 },
-        { x: 350, y: 235, w: 190, h: 95 },
-        { x: 740, y: 245, w: 160, h: 85 },
-        { x: 205, y: 416, w: 92, h: 205 },
-        { x: 205, y: 550, w: 485, h: 74 },
-        { x: 598, y: 416, w: 92, h: 205 },
-      ],
-      exits: [
-        {
-          id: "to_route_1",
-          label: `West → ${region.routeName}`,
-          rect: { x: 0, y: 320, w: 42, h: 96 },
-          targetZoneId: "route_1",
-          targetX: 560,
-          targetY: 670,
-          direction: "west",
-        },
-      ],
-      buildings: [
-        {
-          id: "elms_lab",
-          label: "ELM'S LAB",
-          x: 340,
-          y: 90,
-          w: 220,
-          h: 150,
-          roofColor: 0x2dd4bf,
-          wallColor: 0xe2e8f0,
-          style: "elm_lab",
-          doorRect: { x: 385, y: 210, w: 40, h: 35 },
-          targetZoneId: "lab_interior",
-          targetX: 400,
-          targetY: 490,
-        },
-        {
-          id: "player_house",
-          label: "PLAYER'S HOUSE",
-          x: 730,
-          y: 105,
-          w: 210,
-          h: 150,
-          roofColor: 0x0284c7,
-          wallColor: 0xfef3c7,
-          style: "player_house",
-          doorRect: { x: 775, y: 225, w: 40, h: 35 },
-          targetZoneId: "player_house_interior",
-          targetX: 400,
-          targetY: 490,
-        },
-        {
-          id: "new_bark_west_house",
-          label: "BOUTIQUE",
-          x: 180,
-          y: 420,
-          w: 160,
-          h: 115,
-          roofColor: 0x0d9488,
-          wallColor: 0xfde68a,
-          style: "johto_house",
-          doorRect: { x: 235, y: 505, w: 40, h: 35 },
-          targetZoneId: "boutique_interior",
-          targetX: 400,
-          targetY: 490,
-        },
-        {
-          id: "new_bark_east_house",
-          label: "DAYCARE",
-          x: 560,
-          y: 430,
-          w: 160,
-          h: 115,
-          roofColor: 0x0d9488,
-          wallColor: 0xfde68a,
-          style: "johto_house",
-          doorRect: { x: 615, y: 515, w: 40, h: 35 },
-          targetZoneId: "daycare_interior",
-          targetX: 400,
-          targetY: 490,
-        },
-      ],
-      fences: [{ x: 255, y: 145, w: 78, h: 85 }],
-      windTurbines: [
-        { x: 605, y: 150 },
-        { x: 965, y: 215 },
-        { x: 355, y: 485 },
-        { x: 735, y: 495 },
-      ],
-      signs: [
-        {
-          id: "nbt_sign",
-          x: 455,
-          y: 365,
-          kind: "signpost",
-          text: "NEW BARK TOWN — The Town Where the Winds of a New Beginning Blow!",
-        },
-        {
-          id: "elm_mailbox",
-          x: 315,
-          y: 215,
-          kind: "mailbox",
-          text: "ELM POKÉMON LAB — Researching Pokémon Evolution & Mystery Eggs.",
-        },
-        {
-          id: "player_mailbox",
-          x: 705,
-          y: 230,
-          kind: "mailbox",
-          text: "PLAYER'S HOUSE — Mom is waiting inside to heal your Pokémon!",
-        },
-        {
-          id: "east_mailbox",
-          x: 535,
-          y: 520,
-          kind: "mailbox",
-          text: "NEW BARK DAYCARE — Leave your Pokémon here to grow stronger!",
-        },
-      ],
-      flowers: [
-        { x: 95, y: 295, color: 0xf97316 },
-        { x: 120, y: 300, color: 0xf97316 },
-        { x: 635, y: 210, color: 0xf97316 },
-        { x: 655, y: 225, color: 0xffffff },
-        { x: 675, y: 245, color: 0xf97316 },
-        { x: 650, y: 260, color: 0xffffff },
-        { x: 95, y: 635, color: 0xf97316 },
-        { x: 125, y: 625, color: 0xffffff },
-        { x: 150, y: 635, color: 0xffffff },
-      ],
-      bushes: [
-        { x: 145, y: 255, kind: "berry_bush" },
-        { x: 435, y: 500, kind: "bush" },
-        { x: 905, y: 390, kind: "berry_bush" },
-      ],
-      tallGrass: [],
-      waterPonds: [{ x: 1020, y: 300, w: 100, h: 155 }],
-      trees: [
-        { x: 40, y: 50 }, { x: 110, y: 50 }, { x: 180, y: 50 }, { x: 250, y: 50 },
-        { x: 650, y: 50 }, { x: 720, y: 50 }, { x: 790, y: 50 }, { x: 860, y: 50 }, { x: 930, y: 50 }, { x: 1000, y: 50 }, { x: 1070, y: 50 },
-        { x: 40, y: 120 }, { x: 110, y: 120 }, { x: 180, y: 120 },
-        { x: 40, y: 190 }, { x: 110, y: 190 }, { x: 180, y: 190 },
-        { x: 1000, y: 120 }, { x: 1070, y: 120 }, { x: 1070, y: 190 },
-        { x: 40, y: 470 }, { x: 110, y: 470 }, { x: 40, y: 540 }, { x: 110, y: 540 },
-        { x: 810, y: 470 }, { x: 880, y: 470 }, { x: 950, y: 470 }, { x: 1020, y: 470 }, { x: 1080, y: 470 },
-        { x: 810, y: 540 }, { x: 880, y: 540 }, { x: 950, y: 540 }, { x: 1020, y: 540 }, { x: 1080, y: 540 },
-        { x: 40, y: 690 }, { x: 110, y: 690 }, { x: 180, y: 690 }, { x: 250, y: 690 },
-        { x: 320, y: 690 }, { x: 390, y: 690 }, { x: 460, y: 690 }, { x: 530, y: 690 },
-        { x: 600, y: 690 }, { x: 670, y: 690 }, { x: 740, y: 690 }, { x: 810, y: 690 },
-        { x: 880, y: 690 }, { x: 950, y: 690 }, { x: 1020, y: 690 }, { x: 1080, y: 690 },
-      ],
-      rocks: [],
-      npcs: [
-        {
-          id: "nbt_aide",
-          name: "Aide",
-          role: "Town Guide",
-          spriteKey: "aide",
-          x: 410,
-          y: 365,
-          shirtColor: 0x38bdf8,
-          hairColor: 0x1e293b,
-          action: {
-            type: "dialogue",
-            text: "Welcome to New Bark Town! Visit Professor Elm's Lab to the northwest, or head home to let Mom heal your Pokémon!",
-          },
-        },
-      ],
-    };
-
-    const johtoLabInterior: WorldZone = {
-      ...labInterior,
-      name: "Elm's Pokémon Lab",
-      subtitle: "Researching Pokémon Evolution & Mystery Eggs",
-      exits: [
-        {
-          id: "exit_lab",
-          label: "Exit to New Bark Town",
-          rect: { x: 360, y: 520, w: 80, h: 40 },
-          targetZoneId: "starter_town",
-          targetX: 405,
-          targetY: 265,
-          direction: "south",
-        },
-      ],
-      npcs: [
-        {
-          id: "prof_elm",
-          name: "Professor Elm",
-          role: "Pokémon Researcher",
-          spriteKey: "prof_johto",
-          x: 400,
-          y: 170,
-          shirtColor: 0xf8fafc,
-          hairColor: 0x78350f,
-          action: {
-            type: "dialogue",
-            text: "Professor Elm: \"Oh! You're raising your Pokémon so well! Johto is full of mysteries—head west to Route 29 and Cherrygrove Village!\"",
-          },
-        },
-        {
-          id: "elm_assistant",
-          name: "Lab Aide",
-          role: "Assistant",
-          spriteKey: "aide",
-          x: 240,
-          y: 260,
-          shirtColor: 0xf8fafc,
-          hairColor: 0x1e293b,
-          action: {
-            type: "dialogue",
-            text: "Lab Aide: \"Professor Elm discovered that Pokémon eggs hatch when you walk around with them in your party!\"",
-          },
-        },
-      ],
-    };
-
-    const johtoPlayerHouseInterior: WorldZone = {
-      ...playerHouseInterior,
-      exits: [
-        {
-          id: "exit_house",
-          label: "Exit to New Bark Town",
-          rect: { x: 360, y: 520, w: 80, h: 40 },
-          targetZoneId: "starter_town",
-          targetX: 795,
-          targetY: 280,
-          direction: "south",
-        },
-      ],
-    };
-
-    const johtoResult: Record<string, WorldZone> = {
-      starter_town: newBarkTown,
-      route_1: route1,
-      forest_village: forestVillage,
-      cavern,
-      gym_city: gymCity,
-      sea_route: seaRoute,
-      underwater_reef: underwaterReef,
-      victory_road: victoryRoad,
-      league_plateau: leaguePlateau,
-      pokecenter_interior: pokecenterInterior,
-      pokemart_interior: pokemartInterior,
-      gym_interior: gymInterior,
-      boutique_interior: boutiqueInterior,
-      daycare_interior: daycareInterior,
-      lab_interior: johtoLabInterior,
-      player_house_interior: johtoPlayerHouseInterior,
-    };
-    const expandedJohto = expandOpenWorldZones(johtoResult);
-    regionZonesCache.set(region.id, expandedJohto);
-    return expandedJohto;
-  }
-
   const baseZones: Record<string, WorldZone> = {
     starter_town: starterTown,
     route_1: route1,
@@ -2199,8 +1545,7 @@ export function getRegionZones(region: RegionInfo): Record<string, WorldZone> {
     gym_interior: gymInterior,
     boutique_interior: boutiqueInterior,
     daycare_interior: daycareInterior,
-    lab_interior: labInterior,
-    player_house_interior: playerHouseInterior,
+    ...townBundle.interiors,
   };
   const expanded = expandOpenWorldZones(baseZones);
   regionZonesCache.set(region.id, expanded);

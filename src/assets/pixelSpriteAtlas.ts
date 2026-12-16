@@ -1044,6 +1044,214 @@ function drawBuildingCanvas(key: string, opts?: BuildingSpriteOptions): HTMLCanv
     px(ctx, 51, 36, 12, 8, "#bae6fd");
     px(ctx, 35, 40, 10, 20, "#334155");
     px(ctx, 37, 42, 6, 18, "#94a3b8");
+  } else if (key === "hoenn_lab") {
+    // Birch's Littleroot Lab: green roof skylight, wide timber eaves, porch railing & glass doors
+    px(ctx, 24, 9, 32, 8, "#bbf7d0");
+    px(ctx, 26, 11, 28, 4, "#38bdf8");
+    px(ctx, 12, 34, 18, 12, "#15803d");
+    px(ctx, 14, 36, 14, 8, "#e0f2fe");
+    px(ctx, 50, 34, 18, 12, "#15803d");
+    px(ctx, 52, 36, 14, 8, "#e0f2fe");
+    px(ctx, 33, 39, 14, 21, "#0f172a");
+    px(ctx, 35, 41, 4, 19, "#7dd3fc");
+    px(ctx, 41, 41, 4, 19, "#7dd3fc");
+    px(ctx, 10, 56, 22, 4, "#92400e");
+    px(ctx, 48, 56, 22, 4, "#92400e");
+  } else if (key === "hoenn_house") {
+    // Cozy Hoenn 2-story cottage with attic dormer, wooden porch & flower planters
+    px(ctx, 31, 9, 18, 13, "#0f172a");
+    px(ctx, 33, 11, 14, 10, wall);
+    px(ctx, 36, 13, 8, 6, "#7dd3fc");
+    px(ctx, 14, 35, 14, 11, "#78350f");
+    px(ctx, 16, 37, 10, 7, "#bae6fd");
+    px(ctx, 52, 35, 14, 11, "#78350f");
+    px(ctx, 54, 37, 10, 7, "#bae6fd");
+    px(ctx, 14, 46, 14, 3, "#16a34a");
+    px(ctx, 16, 46, 3, 2, "#f43f5e");
+    px(ctx, 22, 46, 3, 2, "#facc15");
+    px(ctx, 34, 40, 12, 20, "#451a03");
+    px(ctx, 36, 42, 8, 18, "#b45309");
+    px(ctx, 42, 50, 2, 2, "#facc15");
+  } else if (key === "sinnoh_house") {
+    // Northern Sinnoh brick-trim chalet with pitched gable & snow-ready stone chimney
+    px(ctx, 56, 1, 8, 10, "#475569");
+    px(ctx, 57, 2, 6, 3, "#cbd5e1");
+    px(ctx, 10, 29, 60, 4, "#475569");
+    px(ctx, 10, 49, 60, 11, "#94a3b8");
+    px(ctx, 14, 35, 14, 11, "#1e293b");
+    px(ctx, 16, 37, 10, 7, "#93c5fd");
+    px(ctx, 52, 35, 14, 11, "#1e293b");
+    px(ctx, 54, 37, 10, 7, "#93c5fd");
+    px(ctx, 34, 39, 12, 21, "#1e293b");
+    px(ctx, 36, 41, 8, 19, "#78350f");
+    px(ctx, 37, 44, 6, 4, "#bae6fd");
+  } else if (key === "unova_lab") {
+    // Juniper's sleek modern Unova glass dome laboratory
+    px(ctx, 26, 2, 28, 12, "#0f172a");
+    px(ctx, 28, 4, 24, 10, "#38bdf8");
+    px(ctx, 32, 6, 16, 4, "#e0f2fe");
+    px(ctx, 12, 33, 20, 14, "#0f172a");
+    px(ctx, 14, 35, 16, 10, "#7dd3fc");
+    px(ctx, 48, 33, 20, 14, "#0f172a");
+    px(ctx, 50, 35, 16, 10, "#7dd3fc");
+    px(ctx, 34, 37, 12, 23, "#1e293b");
+    px(ctx, 36, 39, 8, 21, "#0ea5e9");
+    px(ctx, 10, 52, 60, 3, "#10b981");
+  } else if (key === "unova_house") {
+    // Modern Unova siding home with striped awning & bay window
+    px(ctx, 12, 31, 56, 5, "#dc2626");
+    for (let ax = 14; ax < 66; ax += 8) {
+      px(ctx, ax, 31, 4, 5, "#f8fafc");
+    }
+    px(ctx, 14, 38, 18, 11, "#1e293b");
+    px(ctx, 16, 40, 14, 7, "#bae6fd");
+    px(ctx, 50, 38, 14, 11, "#1e293b");
+    px(ctx, 52, 40, 10, 7, "#bae6fd");
+    px(ctx, 35, 40, 10, 20, "#334155");
+    px(ctx, 37, 42, 6, 18, "#f8fafc");
+  } else if (key === "kalos_townhouse") {
+    // Parisian mansard slate townhouse with wrought-iron balcony & pastel flower boxes
+    px(ctx, 12, 10, 14, 10, "#1e293b");
+    px(ctx, 14, 12, 10, 6, "#fef08a");
+    px(ctx, 54, 10, 14, 10, "#1e293b");
+    px(ctx, 56, 12, 10, 6, "#fef08a");
+    // Balcony rail
+    px(ctx, 12, 31, 56, 3, "#1e293b");
+    px(ctx, 15, 36, 14, 12, "#0f172a");
+    px(ctx, 17, 38, 10, 8, "#e0f2fe");
+    px(ctx, 15, 48, 14, 4, "#f472b6");
+    px(ctx, 51, 36, 14, 12, "#0f172a");
+    px(ctx, 53, 38, 10, 8, "#e0f2fe");
+    px(ctx, 51, 48, 14, 4, "#f472b6");
+    // Arched Parisian entry
+    px(ctx, 33, 38, 14, 22, "#1e293b");
+    px(ctx, 35, 40, 10, 20, "#7c2d12");
+    px(ctx, 37, 42, 6, 6, "#fde68a");
+  } else if (key === "alola_hut") {
+    // Hawaiian thatched timber stilt bungalow with woven roof fringe & tropical lanai
+    px(ctx, 4, 6, 72, 22, "#78350f");
+    px(ctx, 6, 8, 68, 16, roof);
+    for (let rx = 8; rx < 72; rx += 5) {
+      px(ctx, rx, 22, 3, 5, roofDark);
+    }
+    // Bamboo stilts & lanai deck
+    px(ctx, 10, 52, 60, 8, "#78350f");
+    px(ctx, 12, 29, 4, 31, "#92400e");
+    px(ctx, 64, 29, 4, 31, "#92400e");
+    px(ctx, 18, 35, 14, 11, "#451a03");
+    px(ctx, 20, 37, 10, 7, "#fef08a");
+    px(ctx, 48, 35, 14, 11, "#451a03");
+    px(ctx, 50, 37, 10, 7, "#fef08a");
+    px(ctx, 34, 38, 12, 22, "#451a03");
+    px(ctx, 36, 40, 8, 20, "#b45309");
+  } else if (key === "galar_cottage") {
+    // Classic British brick cottage with twin stone chimneys & mullioned garden windows
+    px(ctx, 13, 1, 7, 9, "#7f1d1d");
+    px(ctx, 60, 1, 7, 9, "#7f1d1d");
+    // Brick masonry courses
+    for (let by = 32; by < 58; by += 6) {
+      px(ctx, 10, by, 60, 1, wallDark);
+    }
+    px(ctx, 14, 35, 16, 12, "#f8fafc");
+    px(ctx, 16, 37, 5, 8, "#38bdf8");
+    px(ctx, 23, 37, 5, 8, "#38bdf8");
+    px(ctx, 50, 35, 16, 12, "#f8fafc");
+    px(ctx, 52, 37, 5, 8, "#38bdf8");
+    px(ctx, 59, 37, 5, 8, "#38bdf8");
+    // Arched cottage door
+    px(ctx, 34, 39, 12, 21, "#1e293b");
+    px(ctx, 36, 41, 8, 19, "#14532d");
+    px(ctx, 41, 50, 2, 2, "#facc15");
+  } else if (key === "galar_stadium") {
+    // Grand domed Galar Pokémon Gym Stadium with Poké Ball crest & floodlights
+    px(ctx, 4, 10, 72, 18, "#1e293b");
+    px(ctx, 8, 6, 64, 16, "#f8fafc");
+    px(ctx, 12, 8, 56, 6, roof);
+    px(ctx, 34, 10, 12, 12, "#ffffff");
+    px(ctx, 35, 11, 10, 5, roof);
+    px(ctx, 34, 16, 12, 2, "#0f172a");
+    // Floodlight towers
+    px(ctx, 6, 2, 5, 8, "#facc15");
+    px(ctx, 69, 2, 5, 8, "#facc15");
+    // Stadium entry gate
+    px(ctx, 14, 34, 14, 16, "#334155");
+    px(ctx, 52, 34, 14, 16, "#334155");
+    px(ctx, 30, 37, 20, 23, "#0f172a");
+    px(ctx, 33, 40, 14, 20, "#38bdf8");
+  } else if (key === "paldea_villa") {
+    // Mediterranean Iberian white-stucco villa with terracotta barrel roof & archway
+    for (let rx = 9; rx < 70; rx += 6) {
+      px(ctx, rx, 9, 4, 15, roofLight);
+      px(ctx, rx + 2, 11, 2, 13, roofDark);
+    }
+    px(ctx, 14, 35, 14, 12, "#9a3412");
+    px(ctx, 16, 37, 10, 8, "#7dd3fc");
+    px(ctx, 52, 35, 14, 12, "#9a3412");
+    px(ctx, 54, 37, 10, 8, "#7dd3fc");
+    // Terracotta arch doorway & tile trim
+    px(ctx, 32, 37, 16, 23, "#c2410c");
+    px(ctx, 35, 40, 10, 20, "#431407");
+    px(ctx, 10, 56, 60, 4, "#fb923c");
+  } else if (key === "paldea_lighthouse") {
+    // Tall coastal Cabo Poco red-and-white lighthouse with glowing lantern room
+    px(ctx, 24, 14, 32, 48, "#0f172a");
+    px(ctx, 26, 16, 28, 44, "#f8fafc");
+    px(ctx, 26, 22, 28, 8, "#dc2626");
+    px(ctx, 26, 38, 28, 8, "#dc2626");
+    // Glowing beacon lantern top
+    px(ctx, 28, 4, 24, 12, "#0f172a");
+    px(ctx, 30, 6, 20, 8, "#fef08a");
+    px(ctx, 26, 2, 28, 4, "#dc2626");
+    px(ctx, 35, 46, 10, 14, "#1e293b");
+    px(ctx, 37, 48, 6, 12, "#38bdf8");
+  } else if (key === "johto_pagoda") {
+    // Multi-tiered traditional Japanese Sprout Tower wooden pagoda
+    px(ctx, 38, 0, 4, 8, "#facc15");
+    px(ctx, 18, 8, 44, 8, "#451a03");
+    px(ctx, 20, 9, 40, 5, roof);
+    px(ctx, 12, 20, 56, 8, "#451a03");
+    px(ctx, 14, 21, 52, 5, roof);
+    px(ctx, 22, 28, 36, 32, "#78350f");
+    px(ctx, 25, 32, 30, 26, "#b45309");
+    px(ctx, 34, 42, 12, 18, "#451a03");
+    px(ctx, 36, 44, 8, 16, "#fde68a");
+  } else if (key === "devon_hq") {
+    // Sleek corporate Devon Corporation glass office headquarters
+    px(ctx, 8, 4, 64, 58, "#0f172a");
+    px(ctx, 10, 6, 60, 54, "#cbd5e1");
+    px(ctx, 10, 6, 60, 10, "#1d4ed8");
+    for (let wy = 20; wy <= 36; wy += 10) {
+      for (let wx = 14; wx <= 56; wx += 14) {
+        px(ctx, wx, wy, 10, 7, "#38bdf8");
+        px(ctx, wx + 2, wy + 1, 4, 3, "#e0f2fe");
+      }
+    }
+    px(ctx, 32, 46, 16, 14, "#0f172a");
+    px(ctx, 34, 48, 12, 12, "#7dd3fc");
+  } else if (key === "train_station") {
+    // British red-brick railway station with arched clock pediment
+    px(ctx, 30, 2, 20, 14, "#0f172a");
+    px(ctx, 32, 4, 16, 10, "#f8fafc");
+    px(ctx, 38, 6, 4, 6, "#dc2626");
+    px(ctx, 12, 34, 16, 12, "#1e293b");
+    px(ctx, 14, 36, 12, 8, "#fef08a");
+    px(ctx, 52, 34, 16, 12, "#1e293b");
+    px(ctx, 54, 36, 12, 8, "#fef08a");
+    px(ctx, 31, 36, 18, 24, "#0f172a");
+    px(ctx, 33, 38, 14, 22, "#991b1b");
+    px(ctx, 36, 42, 8, 18, "#fde68a");
+  } else if (key === "olive_mill") {
+    // Cortondo Patisserie / Olive Mill building with striped pastry awning
+    px(ctx, 10, 30, 60, 6, "#f59e0b");
+    for (let ax = 12; ax < 68; ax += 8) {
+      px(ctx, ax, 30, 4, 6, "#fef3c7");
+    }
+    px(ctx, 14, 38, 16, 12, "#78350f");
+    px(ctx, 16, 40, 12, 8, "#fde68a");
+    px(ctx, 50, 38, 16, 12, "#78350f");
+    px(ctx, 52, 40, 12, 8, "#fde68a");
+    px(ctx, 34, 40, 12, 20, "#451a03");
+    px(ctx, 36, 42, 8, 18, "#65a30d");
   } else {
     // House / Boutique / Daycare with chimney, flower boxes & wooden door
     px(ctx, 58, 1, 7, 8, "#991b1b");
@@ -1064,13 +1272,54 @@ function drawBuildingCanvas(key: string, opts?: BuildingSpriteOptions): HTMLCanv
 function drawEnvironmentCanvas(key: string, opts?: EnvironmentSpriteOptions): HTMLCanvasElement {
   if (key.startsWith("tree_")) {
     const [canvas, ctx] = makeCanvas(40, 48);
+
+    if (key === "tree_palm") {
+      // Curved tropical Alola/Paldea coastal palm tree with drooping fronds & coconuts
+      px(ctx, 18, 22, 6, 24, "#78350f");
+      px(ctx, 19, 22, 4, 23, "#b45309");
+      px(ctx, 17, 18, 6, 8, "#92400e");
+      // Coconuts
+      px(ctx, 16, 16, 4, 4, "#451a03");
+      px(ctx, 21, 16, 4, 4, "#451a03");
+      // Lush spreading palm fronds
+      px(ctx, 4, 10, 16, 5, "#15803d");
+      px(ctx, 2, 14, 10, 4, "#22c55e");
+      px(ctx, 20, 10, 16, 5, "#15803d");
+      px(ctx, 28, 14, 10, 4, "#22c55e");
+      px(ctx, 10, 5, 20, 6, "#22c55e");
+      px(ctx, 14, 3, 12, 4, "#4ade80");
+      return canvas;
+    }
+
+    if (key === "tree_olive") {
+      // Silvery-green Mediterranean Paldea olive tree with gnarled trunk
+      px(ctx, 15, 26, 10, 20, "#57534e");
+      px(ctx, 17, 26, 6, 19, "#78716c");
+      px(ctx, 6, 11, 28, 18, "#365314");
+      px(ctx, 8, 9, 24, 16, "#65a30d");
+      px(ctx, 11, 7, 18, 10, "#a3e635");
+      px(ctx, 12, 16, 3, 3, "#1a2e05");
+      px(ctx, 24, 14, 3, 3, "#1a2e05");
+      return canvas;
+    }
+
+    if (key === "tree_birch") {
+      // White-barked birch tree with golden-emerald autumn/spring leaves
+      px(ctx, 16, 26, 8, 20, "#cbd5e1");
+      px(ctx, 17, 26, 6, 19, "#f8fafc");
+      px(ctx, 18, 30, 4, 2, "#334155");
+      px(ctx, 17, 36, 3, 2, "#334155");
+      px(ctx, 6, 9, 28, 20, "#14532d");
+      px(ctx, 8, 7, 24, 18, "#22c55e");
+      px(ctx, 11, 6, 16, 10, "#86efac");
+      return canvas;
+    }
+
     const leafMain =
       key === "tree_sakura"
         ? "#f472b6"
         : key === "tree_snow"
         ? "#e0f2fe"
-        : key === "tree_palm"
-        ? "#22c55e"
         : "#16a34a";
     const leafDark = adjustHex(leafMain, -35);
     const leafLight = adjustHex(leafMain, 30);
@@ -1094,6 +1343,158 @@ function drawEnvironmentCanvas(key: string, opts?: EnvironmentSpriteOptions): HT
       px(ctx, 7, 15, 8, 8, leafMain);
       px(ctx, 25, 16, 8, 8, leafMain);
     }
+    return canvas;
+  }
+
+  // Regional Iconic Town Landmarks
+  if (key === "landmark_moving_truck") {
+    const [canvas, ctx] = makeCanvas(56, 36);
+    // Littleroot Town iconic white cargo moving truck
+    px(ctx, 4, 8, 34, 20, "#0f172a");
+    px(ctx, 6, 10, 30, 16, "#f8fafc");
+    px(ctx, 6, 17, 30, 3, "#dc2626");
+    // Cab
+    px(ctx, 38, 13, 14, 15, "#0f172a");
+    px(ctx, 39, 15, 11, 11, "#e2e8f0");
+    px(ctx, 42, 16, 7, 6, "#38bdf8");
+    // Wheels
+    px(ctx, 10, 25, 8, 8, "#0f172a");
+    px(ctx, 12, 27, 4, 4, "#94a3b8");
+    px(ctx, 40, 25, 8, 8, "#0f172a");
+    px(ctx, 42, 27, 4, 4, "#94a3b8");
+    return canvas;
+  }
+
+  if (key === "landmark_fountain") {
+    const [canvas, ctx] = makeCanvas(44, 40);
+    // Kalos ornate stone Poké Ball fountain
+    px(ctx, 4, 24, 36, 12, "#475569");
+    px(ctx, 6, 25, 32, 9, "#cbd5e1");
+    px(ctx, 9, 26, 26, 5, "#38bdf8");
+    px(ctx, 18, 14, 8, 14, "#94a3b8");
+    px(ctx, 13, 13, 18, 4, "#e2e8f0");
+    // Sparkling water jet
+    px(ctx, 20, 4, 4, 10, "#7dd3fc");
+    px(ctx, 15, 7, 14, 3, "#bae6fd");
+    px(ctx, 12, 10, 4, 5, "#38bdf8");
+    px(ctx, 28, 10, 4, 5, "#38bdf8");
+    return canvas;
+  }
+
+  if (key === "landmark_rhyhorn_paddock") {
+    const [canvas, ctx] = makeCanvas(48, 36);
+    // Vaniville Town sleeping Rhyhorn in fenced paddock
+    px(ctx, 2, 22, 44, 4, "#92400e");
+    px(ctx, 4, 16, 4, 14, "#78350f");
+    px(ctx, 40, 16, 4, 14, "#78350f");
+    // Armored grey Rhyhorn silhouette
+    px(ctx, 12, 12, 24, 16, "#334155");
+    px(ctx, 14, 14, 20, 12, "#64748b");
+    px(ctx, 16, 15, 6, 8, "#94a3b8");
+    px(ctx, 26, 15, 6, 8, "#94a3b8");
+    // Horn
+    px(ctx, 35, 11, 5, 6, "#e2e8f0");
+    return canvas;
+  }
+
+  if (key === "landmark_wooloo_pasture") {
+    const [canvas, ctx] = makeCanvas(44, 34);
+    // Galar Postwick fluffy Wooloo behind pasture rail
+    px(ctx, 10, 10, 22, 16, "#e2e8f0");
+    px(ctx, 12, 8, 18, 16, "#f8fafc");
+    // Dark head & braids
+    px(ctx, 28, 14, 8, 8, "#1e293b");
+    px(ctx, 30, 16, 2, 2, "#facc15");
+    px(ctx, 26, 12, 4, 4, "#cbd5e1");
+    // Legs
+    px(ctx, 14, 24, 3, 5, "#1e293b");
+    px(ctx, 24, 24, 3, 5, "#1e293b");
+    return canvas;
+  }
+
+  if (key === "landmark_tiki_torch") {
+    const [canvas, ctx] = makeCanvas(22, 36);
+    // Alola Iki Town festival bamboo tiki torch
+    px(ctx, 9, 14, 4, 20, "#78350f");
+    px(ctx, 7, 10, 8, 6, "#b45309");
+    px(ctx, 8, 3, 6, 8, "#f97316");
+    px(ctx, 9, 5, 4, 5, "#fde047");
+    return canvas;
+  }
+
+  if (key === "landmark_standing_stone") {
+    const [canvas, ctx] = makeCanvas(32, 44);
+    // Galar Turffield ancient megalith standing stone
+    px(ctx, 6, 6, 20, 34, "#334155");
+    px(ctx, 8, 8, 16, 30, "#64748b");
+    px(ctx, 10, 10, 6, 24, "#94a3b8");
+    // Carved rune glyph
+    px(ctx, 13, 16, 6, 2, "#4ade80");
+    px(ctx, 15, 18, 2, 8, "#4ade80");
+    return canvas;
+  }
+
+  if (key === "landmark_mine_cart") {
+    const [canvas, ctx] = makeCanvas(36, 28);
+    // Sinnoh Oreburgh coal mine cart
+    px(ctx, 4, 8, 28, 14, "#1e293b");
+    px(ctx, 6, 10, 24, 10, "#475569");
+    // Coal mound
+    px(ctx, 8, 4, 20, 6, "#0f172a");
+    px(ctx, 12, 5, 6, 3, "#334155");
+    px(ctx, 8, 22, 6, 5, "#0f172a");
+    px(ctx, 22, 22, 6, 5, "#0f172a");
+    return canvas;
+  }
+
+  if (key === "landmark_streetlamp") {
+    const [canvas, ctx] = makeCanvas(20, 42);
+    // Kalos/Unova wrought-iron streetlamp
+    px(ctx, 8, 12, 4, 28, "#1e293b");
+    px(ctx, 6, 36, 8, 4, "#334155");
+    px(ctx, 5, 4, 10, 9, "#0f172a");
+    px(ctx, 7, 6, 6, 6, "#fef08a");
+    return canvas;
+  }
+
+  if (key === "landmark_archway") {
+    const [canvas, ctx] = makeCanvas(48, 40);
+    // Kalos/Alola entrance stone or floral archway
+    px(ctx, 4, 10, 8, 28, "#94a3b8");
+    px(ctx, 36, 10, 8, 28, "#94a3b8");
+    px(ctx, 4, 4, 40, 8, "#cbd5e1");
+    px(ctx, 8, 6, 32, 4, "#16a34a");
+    px(ctx, 14, 6, 4, 4, "#f472b6");
+    px(ctx, 30, 6, 4, 4, "#facc15");
+    return canvas;
+  }
+
+  if (key === "landmark_giant_olive") {
+    const [canvas, ctx] = makeCanvas(34, 34);
+    // Paldea Cortondo Gym Test giant rolling olive
+    px(ctx, 5, 5, 24, 24, "#14532d");
+    px(ctx, 7, 7, 20, 20, "#65a30d");
+    px(ctx, 10, 9, 8, 6, "#a3e635");
+    px(ctx, 14, 14, 6, 6, "#dc2626");
+    return canvas;
+  }
+
+  if (key === "landmark_sprout_pillar" || key === "landmark_pier_post") {
+    const [canvas, ctx] = makeCanvas(24, 34);
+    px(ctx, 7, 6, 10, 26, "#451a03");
+    px(ctx, 9, 8, 6, 22, "#92400e");
+    px(ctx, 5, 6, 14, 4, key === "landmark_sprout_pillar" ? "#facc15" : "#d6c79c");
+    return canvas;
+  }
+
+  if (key === "landmark_lighthouse") {
+    const [canvas, ctx] = makeCanvas(38, 56);
+    px(ctx, 10, 14, 18, 40, "#0f172a");
+    px(ctx, 12, 16, 14, 36, "#f8fafc");
+    px(ctx, 12, 22, 14, 7, "#dc2626");
+    px(ctx, 12, 36, 14, 7, "#dc2626");
+    px(ctx, 12, 4, 14, 10, "#fef08a");
+    px(ctx, 10, 2, 18, 4, "#dc2626");
     return canvas;
   }
 

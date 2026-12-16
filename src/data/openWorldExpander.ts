@@ -209,12 +209,26 @@ export function expandOpenWorldZones(
       };
     });
 
-    // Scale paths
+    // Scale paths & specialty terrain zones
     let paths: Rect[] | undefined = z.paths?.map((p) => ({
       x: Math.round(p.x * sx),
       y: Math.round(p.y * sy),
       w: Math.round(p.w * sx),
       h: Math.round(p.h * sy),
+    }));
+
+    const terrainZones = z.terrainZones?.map((tz) => ({
+      ...tz,
+      x: Math.round(tz.x * sx),
+      y: Math.round(tz.y * sy),
+      w: Math.round(tz.w * sx),
+      h: Math.round(tz.h * sy),
+    }));
+
+    const landmarks = z.landmarks?.map((lm) => ({
+      ...lm,
+      x: Math.round(lm.x * sx),
+      y: Math.round(lm.y * sy),
     }));
 
     // Scale tall grass patches (preserve original proportions nicely)
@@ -372,6 +386,8 @@ export function expandOpenWorldZones(
         ...exits.map((e) => ({ x: e.rect.x - 40, y: e.rect.y - 40, w: e.rect.w + 80, h: e.rect.h + 80 })),
         ...buildings.map((b) => ({ x: b.x - 36, y: b.y - 36, w: b.w + 72, h: b.h + 90 })),
         ...(paths || []).map((p) => ({ x: p.x - 16, y: p.y - 16, w: p.w + 32, h: p.h + 32 })),
+        ...(terrainZones || []).map((tz) => ({ x: tz.x - 18, y: tz.y - 18, w: tz.w + 36, h: tz.h + 36 })),
+        ...(landmarks || []).map((lm) => ({ x: lm.x - 48, y: lm.y - 48, w: 96, h: 96 })),
         ...(diveSpots || []).map((d) => ({ x: d.x - 24, y: d.y - 24, w: d.w + 48, h: d.h + 48 })),
         ...npcs.map((n) => ({ x: n.x - 48, y: n.y - 48, w: 96, h: 96 })),
         ...hedges.map((hg) => ({ x: hg.x - 28, y: hg.y - 28, w: hg.w + 56, h: hg.h + 56 })),
@@ -563,6 +579,8 @@ export function expandOpenWorldZones(
         y: Math.round(z.defaultSpawn.y * sy),
       },
       paths,
+      terrainZones,
+      landmarks,
       exits,
       buildings,
       tallGrass,
